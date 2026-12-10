@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "id": "aoharu",
+  "name": "アオハル",
+  "catalog": {
+    "title": "青春女友",
+    "tagline": "场景档案",
+    "icon": "app/assets/games/aoharu/icon.png",
+    "cover": "cover-ao",
+    "stats": ["剧情", "角色"],
+    "import": true,
+    "tag": "场景档案",
+    "href": "/aoharu"
+  }
+}

@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0b100e">
+<meta name="description" content="アオハル本机场景档案:八位角色的静态场景片段,按档案顺序浏览,只读取本机资源库。">
+<title>アオハル · 场景档案</title>
+<link rel="icon" href="../../assets/games/aoharu/icon.png">
+<script src="../../core/r18-early.js"></script>
+<link rel="stylesheet" href="../../core/r18-mask.css">
+<link rel="stylesheet" href="./page.css">
+<link rel="stylesheet" href="../../core/notice.css">
+<link rel="stylesheet" href="../../core/game-update-dock.css">
+<link rel="stylesheet" href="../../core/batch-download.css">
+<link rel="stylesheet" href="../../core/resource-import.css">
+<script type="module" src="./page.js"></script>
+</head>
+<body class="aoharu-page">
+
+<a class="aoharu-skip" href="#ahStage">跳到场景播放</a>
+
+<header class="aoharu-head">
+  <div class="aoharu-head-inner">
+    <a class="aoharu-back" href="/">
+      <svg class="aoharu-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M15.5 10H4.5M9.2 5.3 4.5 10l4.7 4.7" />
+      </svg>
+      <span>片库</span>
+    </a>
+    <span class="aoharu-head-sep" aria-hidden="true"></span>
+    <div class="aoharu-brand">
+      <h1 class="aoharu-title">アオハル</h1>
+      <p class="aoharu-subtitle">场景档案</p>
+    </div>
+  </div>
+</header>
+
+<div class="aoharu-update-host" id="ahUpdateDock" data-game="aoharu"></div>
+
+<p class="aoharu-note" id="ahNote" role="status" hidden></p>
+
+<main class="aoharu-main" id="ahApp">
+
+  <dl class="aoharu-totals" id="ahTotals" aria-label="档案统计">
+    <div class="aoharu-total"><dt>角色</dt><dd id="ahTotalCharacters">—</dd></div>
+    <div class="aoharu-total"><dt>场景</dt><dd id="ahTotalScenes">—</dd></div>
+    <div class="aoharu-total"><dt>片段</dt><dd id="ahTotalSegments">—</dd></div>
+    <div class="aoharu-total"><dt>卡片</dt><dd id="ahTotalCards">—</dd></div>
+    <div class="aoharu-total"><dt>剧照</dt><dd id="ahTotalPhotos">—</dd></div>
+  </dl>
+
+  <aside class="aoharu-rail" aria-labelledby="ahRailTitle">
+    <h2 class="aoharu-rail-title" id="ahRailTitle">角色</h2>
+    <div class="aoharu-rail-list" id="ahRailList"></div>
+    <p class="aoharu-rail-note">顺序按角色表与资源 ID 排列,是档案顺序,不是解锁顺序。</p>
+  </aside>
+
+  <div class="aoharu-body">
+
+    <section class="aoharu-stage" id="ahStage" data-mode="full" aria-label="场景播放">
+      <div class="aoharu-stage-bar">
+        <span class="aoharu-playmode">
+          <label class="aoharu-playmode-label" for="ahPlayMode">播放模式</label>
+          <select class="aoharu-playmode-select" id="ahPlayMode">
+            <option value="single">单场景</option>
+            <option value="chain" selected>连播</option>
+            <option value="loop">循环</option>
+          </select>
+        </span>
+        <button class="aoharu-preload" id="ahPreload" type="button" aria-pressed="true" aria-label="关闭预加载">预加载:开</button>
+        <button class="aoharu-stage-toggle" id="ahStageToggle" type="button" aria-expanded="true" aria-label="收起播放器">收起播放器</button>
+      </div>
+
+      <p class="aoharu-empty" id="ahStageEmpty">正在读取本机库…</p>
+
+      <div class="aoharu-stage-view" id="ahStageView" hidden>
+        <div class="aoharu-stage-media">
+          <div class="aoharu-frame">
+            <video class="aoharu-video" id="ahVideo" playsinline preload="metadata" controls></video>
+            <span class="aoharu-frame-mark" id="ahFrameMark" aria-hidden="true"></span>
+          </div>
+          <ol class="aoharu-strip" id="ahStrip" aria-label="片段进度"></ol>
+        </div>
+
+        <div class="aoharu-stage-info">
+          <div class="aoharu-info-head">
+            <p class="aoharu-scene-id" id="ahSceneId"></p>
+            <h2 class="aoharu-scene-title" id="ahSceneTitle" lang="ja"></h2>
+          </div>
+
+          <div class="aoharu-info-copy">
+            <p class="aoharu-situation" id="ahSituation" lang="ja"></p>
+            <p class="aoharu-logline" id="ahLogline" lang="ja"></p>
+          </div>
+
+          <div class="aoharu-voices" id="ahVoices" role="group" aria-label="固定语音"></div>
+
+          <dl class="aoharu-facts" id="ahFacts"></dl>
+
+          <details class="aoharu-more" id="ahMore">
+            <summary>行为与结束方式</summary>
+            <div class="aoharu-more-body">
+              <div class="aoharu-more-item">
+                <p class="aoharu-more-cap">行为</p>
+                <p class="aoharu-more-text" id="ahAct" lang="ja"></p>
+              </div>
+              <div class="aoharu-more-item">
+                <p class="aoharu-more-cap">结束方式</p>
+                <p class="aoharu-more-text" id="ahFinish" lang="ja"></p>
+              </div>
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <section class="aoharu-archive" id="ahArchive" aria-label="场景列表">
+      <header class="aoharu-archive-head">
+        <h2 class="aoharu-group-name" id="ahGroupName">场景</h2>
+        <p class="aoharu-group-meta" id="ahGroupMeta"></p>
+      </header>
+      <ol class="aoharu-scenes" id="ahSceneList"></ol>
+    </section>
+
+    <section class="aoharu-cards" id="ahCards" aria-labelledby="ahCardsTitle" hidden>
+      <header class="aoharu-cards-head">
+        <h2 class="aoharu-cards-title" id="ahCardsTitle">卡片</h2>
+        <p class="aoharu-cards-meta" id="ahCardMeta">缩略图 — · 原图 —</p>
+      </header>
+      <div class="aoharu-card-filter" id="ahCardFilter" role="group" aria-label="按角色筛选卡片"></div>
+      <div class="aoharu-fold" id="ahCardFold" data-open="true">
+        <ul class="aoharu-card-grid" id="ahCardList"></ul>
+      </div>
+      <button class="aoharu-fold-more" id="ahCardMore" type="button" aria-expanded="true" aria-controls="ahCardFold" hidden></button>
+    </section>
+
+    <section class="aoharu-photos" id="ahPhotos" aria-labelledby="ahPhotosTitle" hidden>
+      <header class="aoharu-photos-head">
+        <h2 class="aoharu-photos-title" id="ahPhotosTitle">剧照</h2>
+        <p class="aoharu-photos-meta" id="ahPhotoMeta">缩略图 — · 原图 — · — 组</p>
+      </header>
+      <div class="aoharu-photo-filter" id="ahPhotoFilter" role="group" aria-label="按角色筛选剧照"></div>
+      <div class="aoharu-fold" id="ahPhotoFold" data-open="true">
+        <ul class="aoharu-photo-grid" id="ahPhotoList"></ul>
+      </div>
+      <button class="aoharu-fold-more" id="ahPhotoMore" type="button" aria-expanded="true" aria-controls="ahPhotoFold" hidden></button>
+    </section>
+
+  </div>
+</main>
+
+<audio class="aoharu-audio" id="ahVoice" preload="none"></audio>
+
+<dialog class="aoharu-viewer" id="ahCardDialog" aria-labelledby="ahCardCaption">
+  <div class="aoharu-viewer-bar">
+    <p class="aoharu-viewer-caption" id="ahCardCaption" aria-live="polite"></p>
+    <div class="aoharu-viewer-actions">
+      <button class="aoharu-viewer-step" id="ahCardPrev" type="button" aria-label="上一张">上一张</button>
+      <button class="aoharu-viewer-step" id="ahCardNext" type="button" aria-label="下一张">下一张</button>
+      <button class="aoharu-viewer-close" id="ahCardClose" type="button">关闭</button>
+    </div>
+  </div>
+  <div class="aoharu-viewer-frame">
+    <img class="aoharu-viewer-image" id="ahCardImage" alt="" width="985" height="1600" decoding="async">
+  </div>
+</dialog>
+
+</body>
+</html>

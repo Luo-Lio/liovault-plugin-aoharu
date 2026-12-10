@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "id": "aoharu",
+  "name": "青春女友",
+  "version": "1.0.1",
+  "apiVersion": 1,
+  "minAppVersion": "0.7.21",
+  "entry": "games.aoharu.module:MODULE",
+  "update": "games.aoharu.update_provider:PROVIDER",
+  "game": "game.json"
+}

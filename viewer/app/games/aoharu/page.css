@@ -1,0 +1,1740 @@
+/*
+ * アオハル场景档案页的版式与外观。
+ *
+ * 深松 charcoal 打底、黄昏琥珀作唯一强调色:这页是「档案室」而不是播放器皮肤,
+ * 场景卡按联系表(contact sheet)排,三段片段用一条三格胶带表示。
+ * 全部类名以 `aoharu-` 开头,不与主页 / TSKX / DOTABYSS 的样式表交叉。
+ */
+
+:root {
+  --aoharu-bg: #0b100e;
+  --aoharu-bg-2: #0f1713;
+  --aoharu-panel: #131b17;
+  --aoharu-panel-2: #17201a;
+  --aoharu-line: rgba(214, 233, 219, 0.12);
+  --aoharu-line-strong: rgba(214, 233, 219, 0.26);
+  --aoharu-ink: #e8efe9;
+  --aoharu-muted: #95a89c;
+  --aoharu-faint: #6e8075;
+  --aoharu-accent: #d9a05b;
+  --aoharu-accent-ink: #1a1207;
+  --aoharu-accent-soft: rgba(217, 160, 91, 0.14);
+  --aoharu-danger: #d98a7a;
+  --aoharu-radius: 8px;
+  --aoharu-font-ui: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+  --aoharu-font-scene: "Yu Mincho", "YuMincho", "Hiragino Mincho ProN", "Noto Serif JP", "Songti SC", serif;
+  --aoharu-font-mono: "Cascadia Mono", "Consolas", ui-monospace, "SFMono-Regular", monospace;
+  --aoharu-t: 180ms ease;
+
+  /* 间距只用 4 / 8 的倍数。同一组内的间距必须小于组与组之间的间距,
+     靠留白分组,而不是靠边框 —— 页面上盒子越少,视线越知道该看哪。 */
+  --aoharu-gap-xs: 4px;
+  --aoharu-gap-s: 8px;
+  --aoharu-gap-m: 16px;
+  --aoharu-gap-l: 24px;
+  --aoharu-gap-xl: 32px;
+  --aoharu-gap-2xl: 48px;
+  /* 页面左右留白:桌面封顶 32,手机 16。 */
+  --aoharu-gutter: clamp(16px, 2.5vw, 32px);
+  /* 内容区最大宽度:不设上限的话 1920 屏上正文会拉成一行 150 个字。 */
+  --aoharu-max: 1440px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--aoharu-bg);
+  color-scheme: dark;
+}
+
+body.aoharu-page {
+  margin: 0;
+  min-height: 100%;
+  background:
+    radial-gradient(1200px 520px at 12% -8%, rgba(217, 160, 91, 0.07), transparent 62%),
+    radial-gradient(900px 420px at 96% 0%, rgba(110, 160, 135, 0.06), transparent 58%),
+    var(--aoharu-bg);
+  color: var(--aoharu-ink);
+  font-family: var(--aoharu-font-ui);
+  font-size: 15px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+.aoharu-page a {
+  color: inherit;
+}
+
+.aoharu-page :focus-visible {
+  outline: 2px solid var(--aoharu-accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.aoharu-skip {
+  position: absolute;
+  left: 12px;
+  top: -48px;
+  z-index: 20;
+  padding: 8px 14px;
+  background: var(--aoharu-accent);
+  color: var(--aoharu-accent-ink);
+  border-radius: var(--aoharu-radius);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.aoharu-skip:focus {
+  top: 12px;
+}
+
+/* ---------------- 头部 ---------------- */
+
+/* 顶栏只留「回片库 + 品牌」两件事。五个统计项原先挤在右上角,
+   它们是全局计数而不是本页主任务,挪到主区顶部的概览带里。 */
+.aoharu-head {
+  border-bottom: 1px solid var(--aoharu-line);
+  background: linear-gradient(180deg, rgba(19, 27, 23, 0.9), rgba(11, 16, 14, 0.55));
+  backdrop-filter: blur(6px);
+}
+
+.aoharu-head-inner {
+  display: flex;
+  align-items: center;
+  gap: var(--aoharu-gap-m);
+  max-width: var(--aoharu-max);
+  margin: 0 auto;
+  padding: var(--aoharu-gap-s) var(--aoharu-gutter);
+  min-height: 56px;
+}
+
+.aoharu-back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--aoharu-gap-xs);
+  min-height: 32px;
+  padding: var(--aoharu-gap-xs) var(--aoharu-gap-s) var(--aoharu-gap-xs) var(--aoharu-gap-xs);
+  border: 1px solid transparent;
+  border-radius: var(--aoharu-radius);
+  color: var(--aoharu-muted);
+  font-size: 13px;
+  text-decoration: none;
+  transition: color var(--aoharu-t), border-color var(--aoharu-t), background-color var(--aoharu-t);
+}
+
+.aoharu-back:hover {
+  color: var(--aoharu-ink);
+  border-color: var(--aoharu-line);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.aoharu-icon {
+  width: 17px;
+  height: 17px;
+  flex: none;
+}
+
+.aoharu-head-sep {
+  flex: none;
+  width: 1px;
+  height: 20px;
+  background: var(--aoharu-line);
+}
+
+.aoharu-brand {
+  display: flex;
+  align-items: baseline;
+  gap: var(--aoharu-gap-m);
+  min-width: 0;
+}
+
+.aoharu-title {
+  margin: 0;
+  font-family: var(--aoharu-font-scene);
+  font-size: clamp(20px, 2.6vw, 28px);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+
+.aoharu-subtitle {
+  margin: 0;
+  color: var(--aoharu-accent);
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  white-space: nowrap;
+}
+
+/* ---------------- 概览带 ---------------- */
+
+/* 统计跨满两列,落在角色导航之上:它是「这库有多大」的背景信息,
+   不参与首屏主任务,所以用小字号 + 弱对比,不抢舞台。 */
+.aoharu-totals {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--aoharu-gap-s) var(--aoharu-gap-xl);
+  margin: 0;
+  padding-bottom: var(--aoharu-gap-m);
+  border-bottom: 1px solid var(--aoharu-line);
+}
+
+.aoharu-total {
+  display: flex;
+  align-items: baseline;
+  gap: var(--aoharu-gap-s);
+}
+
+.aoharu-total dt {
+  color: var(--aoharu-faint);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+}
+
+.aoharu-total dd {
+  margin: 0;
+  font-family: var(--aoharu-font-mono);
+  font-size: 15px;
+  color: var(--aoharu-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------------- 提示条 ---------------- */
+
+.aoharu-note {
+  max-width: var(--aoharu-max);
+  margin: 0 auto;
+  padding: var(--aoharu-gap-s) var(--aoharu-gutter);
+  color: var(--aoharu-muted);
+  font-size: 13px;
+}
+
+.aoharu-note[data-tone="error"] {
+  color: #f2c9be;
+  background: rgba(160, 70, 52, 0.16);
+  border-bottom: 1px solid rgba(217, 138, 122, 0.3);
+}
+
+/* ---------------- 总布局 ---------------- */
+
+/* 侧栏 240 + 内容区。区块之间一律 32:比卡片内边距(16)大一档,
+   不画线也看得出「这是两件事」。 */
+.aoharu-main {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  gap: var(--aoharu-gap-xl);
+  max-width: var(--aoharu-max);
+  margin: 0 auto;
+  padding: var(--aoharu-gap-l) var(--aoharu-gutter) var(--aoharu-gap-2xl);
+}
+
+.aoharu-rail {
+  position: sticky;
+  top: var(--aoharu-gap-l);
+  align-self: start;
+  display: grid;
+  gap: var(--aoharu-gap-s);
+  min-width: 0;
+}
+
+.aoharu-rail-title {
+  margin: 0;
+  padding: 0 var(--aoharu-gap-xs);
+  color: var(--aoharu-faint);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+}
+
+.aoharu-rail-list {
+  display: grid;
+  gap: var(--aoharu-gap-xs);
+}
+
+.aoharu-rail-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--aoharu-gap-s);
+  width: 100%;
+  min-height: 40px;
+  padding: var(--aoharu-gap-s) var(--aoharu-gap-m);
+  border: 1px solid transparent;
+  border-left: 2px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--aoharu-muted);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: color var(--aoharu-t), background-color var(--aoharu-t), border-color var(--aoharu-t);
+}
+
+.aoharu-rail-item:hover {
+  color: var(--aoharu-ink);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.aoharu-rail-item[aria-pressed="true"] {
+  color: var(--aoharu-ink);
+  border-left-color: var(--aoharu-accent);
+  background: var(--aoharu-accent-soft);
+}
+
+.aoharu-rail-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+}
+
+.aoharu-rail-count {
+  color: var(--aoharu-faint);
+  font-family: var(--aoharu-font-mono);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.aoharu-rail-note {
+  margin: var(--aoharu-gap-s) var(--aoharu-gap-xs) 0;
+  color: var(--aoharu-faint);
+  font-size: 11px;
+  line-height: 1.6;
+  /* 240px 窄栏里这段说明会断出「锁顺序。」这样的孤字行,让浏览器均衡断行。 */
+  text-wrap: pretty;
+}
+
+.aoharu-body {
+  display: grid;
+  gap: var(--aoharu-gap-xl);
+  min-width: 0;
+}
+
+/* ---------------- 舞台 ---------------- */
+
+/* 全页唯一的主任务容器,保留一层边界;它内部的分组一律靠留白,不再各自画框。 */
+.aoharu-stage {
+  min-width: 0;
+  scroll-margin-top: var(--aoharu-gap-m);
+  padding: var(--aoharu-gap-m);
+  border: 1px solid var(--aoharu-line);
+  border-radius: calc(var(--aoharu-radius) + 4px);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.02), transparent 46%),
+    var(--aoharu-panel);
+}
+
+.aoharu-stage-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--aoharu-gap-s);
+  min-width: 0;
+  margin-bottom: var(--aoharu-gap-m);
+}
+
+/* 与流畅模式开关同一种「按下即强调」的形态;颜色仍用本页黄昏琥珀。 */
+.aoharu-preload {
+  min-width: 0;
+  min-height: 34px;
+  max-width: 100%;
+  padding: var(--aoharu-gap-xs) var(--aoharu-gap-m);
+  border: 1px solid var(--aoharu-line-strong);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--aoharu-muted);
+  font: inherit;
+  font-size: 12px;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: color var(--aoharu-t), border-color var(--aoharu-t), background-color var(--aoharu-t);
+}
+
+.aoharu-preload:hover {
+  color: var(--aoharu-ink);
+  border-color: var(--aoharu-accent);
+}
+
+.aoharu-preload[aria-pressed="true"] {
+  color: var(--aoharu-accent);
+  border-color: var(--aoharu-accent);
+  background: var(--aoharu-accent-soft);
+}
+
+.aoharu-stage-toggle {
+  min-height: 34px;
+  padding: var(--aoharu-gap-xs) var(--aoharu-gap-m);
+  border: 1px solid var(--aoharu-line-strong);
+  border-radius: 999px;
+  background: var(--aoharu-panel-2);
+  color: var(--aoharu-ink);
+  font: inherit;
+  font-size: 12px;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: color var(--aoharu-t), border-color var(--aoharu-t), background-color var(--aoharu-t);
+}
+
+.aoharu-stage-toggle:hover {
+  border-color: var(--aoharu-accent);
+  color: var(--aoharu-accent);
+}
+
+/* 播放模式:工具行里唯一的选择控件,和预加载开关同高同形。 */
+.aoharu-playmode {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--aoharu-gap-s);
+  min-width: 0;
+  max-width: 100%;
+}
+
+.aoharu-playmode-label {
+  color: var(--aoharu-faint);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+}
+
+.aoharu-playmode-select {
+  min-width: 0;
+  min-height: 34px;
+  max-width: 100%;
+  padding: var(--aoharu-gap-xs) var(--aoharu-gap-m);
+  border: 1px solid var(--aoharu-line-strong);
+  border-radius: 999px;
+  background: var(--aoharu-panel-2);
+  color: var(--aoharu-ink);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: border-color var(--aoharu-t), background-color var(--aoharu-t);
+}
+
+.aoharu-playmode-select:hover {
+  border-color: var(--aoharu-accent);
+  background: var(--aoharu-accent-soft);
+}
+
+.aoharu-empty {
+  margin: 0;
+  padding: var(--aoharu-gap-2xl) var(--aoharu-gap-m);
+  color: var(--aoharu-faint);
+  text-align: center;
+  font-size: 13px;
+}
+
+.aoharu-empty[data-tone="error"] {
+  color: #f2c9be;
+}
+
+/* 主任务(看场景)拿宽的一侧:1.3 : 1 让视频框在 1440 屏上约 600px,
+   信息栏退到辅助位,不与画面争宽度。 */
+.aoharu-stage-view {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  gap: var(--aoharu-gap-l);
+  min-width: 0;
+}
+
+.aoharu-stage-media {
+  display: grid;
+  gap: var(--aoharu-gap-s);
+  min-width: 0;
+}
+
+.aoharu-frame {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border: 1px solid var(--aoharu-line-strong);
+  border-radius: 6px;
+  background:
+    repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.02) 0 2px, transparent 2px 8px),
+    #050807;
+}
+
+.aoharu-video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #050807;
+}
+
+.aoharu-frame-mark {
+  position: absolute;
+  right: var(--aoharu-gap-s);
+  top: var(--aoharu-gap-s);
+  color: rgba(232, 239, 233, 0.6);
+  font-family: var(--aoharu-font-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  pointer-events: none;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+}
+
+.aoharu-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--aoharu-gap-s);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.aoharu-cell {
+  position: relative;
+  display: grid;
+  gap: var(--aoharu-gap-xs);
+  padding: var(--aoharu-gap-s) var(--aoharu-gap-m);
+  overflow: hidden;
+  border: 1px solid var(--aoharu-line);
+  border-radius: 6px;
+  background: var(--aoharu-panel-2);
+  color: var(--aoharu-muted);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: color var(--aoharu-t), border-color var(--aoharu-t), background-color var(--aoharu-t);
+}
+
+.aoharu-cell::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: var(--aoharu-accent);
+  transform: scaleX(var(--aoharu-progress, 0));
+  transform-origin: left;
+}
+
+.aoharu-cell:hover:not(:disabled) {
+  color: var(--aoharu-ink);
+  border-color: var(--aoharu-line-strong);
+}
+
+.aoharu-cell[data-state="active"] {
+  color: var(--aoharu-ink);
+  border-color: rgba(217, 160, 91, 0.55);
+  background: var(--aoharu-accent-soft);
+}
+
+.aoharu-cell[data-state="done"] {
+  color: var(--aoharu-ink);
+}
+
+.aoharu-cell:disabled {
+  cursor: default;
+  color: var(--aoharu-faint);
+  background: transparent;
+  border-style: dashed;
+}
+
+.aoharu-cell-n {
+  font-family: var(--aoharu-font-mono);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.06em;
+}
+
+.aoharu-cell-state {
+  font-size: 11px;
+  color: inherit;
+  opacity: 0.75;
+}
+
+/* 信息区按「标题 / 情境 / 语音 / 档案 / 折叠细节」五组排。
+   组内 4–8,组间 24:不用画线也看得出哪几行是一件事。原先全段统一 8px,
+   标题和语音按钮挤在一起,层级只能靠颜色区分。 */
+.aoharu-stage-info {
+  display: grid;
+  align-content: start;
+  gap: var(--aoharu-gap-l);
+  min-width: 0;
+}
+
+.aoharu-info-head {
+  display: grid;
+  gap: var(--aoharu-gap-xs);
+  min-width: 0;
+}
+
+.aoharu-info-copy {
+  display: grid;
+  gap: var(--aoharu-gap-s);
+  min-width: 0;
+}
+
+.aoharu-scene-id {
+  margin: 0;
+  color: var(--aoharu-faint);
+  font-family: var(--aoharu-font-mono);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  font-variant-numeric: tabular-nums;
+}
+
+.aoharu-scene-title {
+  margin: 0;
+  font-family: var(--aoharu-font-scene);
+  font-size: clamp(19px, 2.2vw, 25px);
+  font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.aoharu-situation {
+  margin: 0;
+  color: var(--aoharu-ink);
+  font-size: 13px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.aoharu-situation[data-empty="true"] {
+  color: var(--aoharu-faint);
+}
+
+.aoharu-logline {
+  margin: 0;
+  color: var(--aoharu-muted);
+  font-size: 13px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+.aoharu-logline:empty {
+  display: none;
+}
+
+.aoharu-voices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--aoharu-gap-s);
+}
+
+.aoharu-voice {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--aoharu-gap-s);
+  min-height: 32px;
+  padding: var(--aoharu-gap-s) var(--aoharu-gap-m);
+  border: 1px solid var(--aoharu-line-strong);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--aoharu-ink);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  transition: border-color var(--aoharu-t), background-color var(--aoharu-t), color var(--aoharu-t);
+}
+
+.aoharu-voice:hover:not(:disabled) {
+  border-color: var(--aoharu-accent);
+  background: var(--aoharu-accent-soft);
+}
+
+.aoharu-voice[aria-pressed="true"] {
+  border-color: var(--aoharu-accent);
+  background: var(--aoharu-accent);
+  color: var(--aoharu-accent-ink);
+}
+
+.aoharu-voice:disabled {
+  color: var(--aoharu-faint);
+  border-style: dashed;
+  cursor: not-allowed;
+}
+
+.aoharu-voice-label {
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.aoharu-voice-id {
+  font-family: var(--aoharu-font-mono);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.86;
+}
+
+.aoharu-facts {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--aoharu-gap-xs) var(--aoharu-gap-m);
+  margin: 0;
+  padding-top: var(--aoharu-gap-m);
+  border-top: 1px solid var(--aoharu-line);
+  font-size: 12px;
+}
+
+.aoharu-facts dt {
+  color: var(--aoharu-faint);
+  white-space: nowrap;
+}
+
+.aoharu-facts dd {
+  margin: 0;
+  color: var(--aoharu-muted);
+  overflow-wrap: anywhere;
+}
+
+.aoharu-facts dd[data-tone="warn"] {
+  color: var(--aoharu-danger);
+}
+
+/* 折叠块不再画框,改一层浅底:页面上已经有舞台这个框,再套一层只会更乱。 */
+.aoharu-more {
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.aoharu-more summary {
+  display: flex;
+  align-items: center;
+  gap: var(--aoharu-gap-s);
+  min-height: 40px;
+  padding: var(--aoharu-gap-s) var(--aoharu-gap-m);
+  color: var(--aoharu-muted);
+  font-size: 12px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.aoharu-more summary::-webkit-details-marker {
+  display: none;
+}
+
+.aoharu-more summary::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform var(--aoharu-t);
+}
+
+.aoharu-more[open] summary::before {
+  transform: rotate(45deg);
+}
+
+.aoharu-more summary:hover {
+  color: var(--aoharu-ink);
+}
+
+.aoharu-more-body {
+  display: grid;
+  gap: var(--aoharu-gap-m);
+  padding: var(--aoharu-gap-xs) var(--aoharu-gap-m) var(--aoharu-gap-m);
+}
+
+.aoharu-more-cap {
+  margin: 0 0 var(--aoharu-gap-xs);
+  color: var(--aoharu-faint);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+}
+
+.aoharu-more-text {
+  margin: 0;
+  color: var(--aoharu-ink);
+  font-size: 13px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.aoharu-more-text[data-empty="true"] {
+  color: var(--aoharu-faint);
+}
+
+/* Mini 舞台固定在视口边缘,让场景联系表留在原位继续浏览。 */
+.aoharu-stage[data-mode="mini"] {
+  position: fixed;
+  z-index: 30;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: max(16px, env(safe-area-inset-bottom));
+  width: min(360px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  overflow: hidden;
+  pointer-events: none;
+  padding: var(--aoharu-gap-s);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.48);
+}
+
+.aoharu-page[data-stage-mode="mini"] {
+  padding-bottom: calc(296px + env(safe-area-inset-bottom));
+}
+
+.aoharu-stage[data-mode="mini"] .aoharu-stage-bar {
+  margin-bottom: var(--aoharu-gap-s);
+}
+
+.aoharu-stage[data-mode="mini"] .aoharu-playmode,
+.aoharu-stage[data-mode="mini"] .aoharu-preload,
+.aoharu-stage[data-mode="mini"] .aoharu-stage-info,
+.aoharu-stage[data-mode="mini"] .aoharu-strip {
+  display: none;
+}
+
+.aoharu-stage[data-mode="mini"] .aoharu-stage-view {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+}
+
+.aoharu-stage[data-mode="mini"] .aoharu-stage-media {
+  gap: 0;
+}
+
+.aoharu-stage[data-mode="mini"] .aoharu-frame {
+  aspect-ratio: 16 / 9;
+}
+
+.aoharu-stage[data-mode="mini"] .aoharu-video,
+.aoharu-stage[data-mode="mini"] .aoharu-stage-toggle {
+  pointer-events: auto;
+}
+
+/* ---------------- 场景联系表 ---------------- */
+
+.aoharu-archive {
+  min-width: 0;
+}
+
+.aoharu-archive-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--aoharu-gap-xs) var(--aoharu-gap-m);
+  margin-bottom: var(--aoharu-gap-m);
+  padding-bottom: var(--aoharu-gap-m);
+  border-bottom: 1px solid var(--aoharu-line);
+}
+
+.aoharu-group-name {
+  margin: 0;
+  font-family: var(--aoharu-font-scene);
+  font-size: clamp(17px, 1.9vw, 21px);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.aoharu-group-meta {
+  margin: 0;
+  color: var(--aoharu-faint);
+  font-size: 12px;
+}
+
+/* 卡片之间 16 ≥ 卡片内边距 16:间距不小于内边距,卡片才不会被视觉上粘成一片。 */
+.aoharu-scenes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(196px, 1fr));
+  gap: var(--aoharu-gap-m);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.aoharu-scene {
+  min-width: 0;
+}
+
+.aoharu-card {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--aoharu-line);
+  border-radius: 6px;
+  background: var(--aoharu-panel);
+  color: var(--aoharu-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--aoharu-t), background-color var(--aoharu-t), transform var(--aoharu-t);
+}
+
+.aoharu-card:hover {
+  border-color: var(--aoharu-line-strong);
+  background: var(--aoharu-panel-2);
+}
+
+.aoharu-card[aria-pressed="true"] {
+  border-color: var(--aoharu-accent);
+  box-shadow: inset 0 0 0 1px rgba(217, 160, 91, 0.4);
+}
+
+.aoharu-card-thumb {
+  position: relative;
+  display: block;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background:
+    repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.025) 0 2px, transparent 2px 8px),
+    #0a1210;
+}
+
+.aoharu-card-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: saturate(0.92) contrast(1.02);
+}
+
+.aoharu-card-thumb[data-empty="true"]::after {
+  content: "无封面";
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--aoharu-faint);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+}
+
+.aoharu-card-index {
+  position: absolute;
+  left: var(--aoharu-gap-s);
+  top: var(--aoharu-gap-s);
+  padding: 2px var(--aoharu-gap-s);
+  border-radius: 4px;
+  background: rgba(5, 8, 7, 0.72);
+  color: var(--aoharu-ink);
+  font-family: var(--aoharu-font-mono);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+}
+
+.aoharu-card-body {
+  display: grid;
+  gap: var(--aoharu-gap-xs);
+  padding: var(--aoharu-gap-s) var(--aoharu-gap-m) var(--aoharu-gap-m);
+  min-width: 0;
+}
+
+.aoharu-card-title {
+  font-family: var(--aoharu-font-scene);
+  font-size: 14px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.aoharu-card-situation {
+  color: var(--aoharu-faint);
+  font-size: 11px;
+  line-height: 1.5;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.aoharu-card-situation[data-empty="true"] {
+  opacity: 0.7;
+}
+
+.aoharu-card-marks {
+  display: flex;
+  align-items: center;
+  gap: var(--aoharu-gap-xs);
+  margin-top: var(--aoharu-gap-xs);
+  height: 8px;
+}
+
+.aoharu-card-mark {
+  flex: 1 1 0;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--aoharu-line-strong);
+}
+
+.aoharu-card-mark[data-present="true"] {
+  background: rgba(217, 160, 91, 0.72);
+}
+
+.aoharu-card[aria-pressed="true"] .aoharu-card-mark[data-present="true"] {
+  background: var(--aoharu-accent);
+}
+
+.aoharu-card-warn {
+  color: var(--aoharu-danger);
+  font-size: 10px;
+  font-family: var(--aoharu-font-mono);
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+/* ---------------- 卡片索引 ---------------- */
+
+/* 场景用 16:9 联系表;卡片用 1:1 的图版,行距更紧,像一页印出来的索引。 */
+.aoharu-cards {
+  min-width: 0;
+}
+
+.aoharu-cards-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--aoharu-gap-xs) var(--aoharu-gap-m);
+  margin-bottom: var(--aoharu-gap-m);
+  padding-bottom: var(--aoharu-gap-m);
+  border-bottom: 1px solid var(--aoharu-line);
+}
+
+.aoharu-cards-title {
+  margin: 0;
+  font-family: var(--aoharu-font-scene);
+  font-size: clamp(17px, 1.9vw, 21px);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-wrap: balance;
+}
+
+.aoharu-cards-meta {
+  margin: 0 0 0 auto;
+  color: var(--aoharu-faint);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.aoharu-card-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--aoharu-gap-s);
+  min-width: 0;
+  margin-bottom: var(--aoharu-gap-m);
+}
+
+.aoharu-card-filter-button {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--aoharu-gap-s);
+  min-width: 0;
+  min-height: 32px;
+  max-width: 100%;
+  padding: var(--aoharu-gap-xs) var(--aoharu-gap-m);
+  border: 1px solid var(--aoharu-line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--aoharu-muted);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: color var(--aoharu-t), border-color var(--aoharu-t), background-color var(--aoharu-t);
+}
+
+.aoharu-card-filter-button:hover {
+  color: var(--aoharu-ink);
+  border-color: var(--aoharu-line-strong);
+}
+
+.aoharu-card-filter-button[aria-pressed="true"] {
+  color: var(--aoharu-accent);
+  border-color: var(--aoharu-accent);
+  background: var(--aoharu-accent-soft);
+}
+
+.aoharu-card-filter-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.aoharu-card-filter-count {
+  color: var(--aoharu-faint);
+  font-family: var(--aoharu-font-mono);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.aoharu-card-filter-button[aria-pressed="true"] .aoharu-card-filter-count {
+  color: inherit;
+  opacity: 0.8;
+}
+
+.aoharu-card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: var(--aoharu-gap-s);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.aoharu-card-grid-item {
+  min-width: 0;
+  /* 一百多张图版:屏幕外的项跳过布局与绘制,滚动到附近再渲染。 */
+  content-visibility: auto;
+  contain-intrinsic-size: 124px;
+  contain-intrinsic-size: auto 124px;
+}
+
+.aoharu-card-tile {
+  display: grid;
+  grid-template-rows: auto auto;
+  width: 100%;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--aoharu-line);
+  border-radius: 4px;
+  background: var(--aoharu-panel);
+  color: var(--aoharu-ink);
+  font: inherit;
+  text-align: left;
+  cursor: zoom-in;
+  touch-action: manipulation;
+  transition: border-color var(--aoharu-t), background-color var(--aoharu-t);
+}
+
+.aoharu-card-tile:hover {
+  border-color: var(--aoharu-line-strong);
+  background: var(--aoharu-panel-2);
+}
+
+.aoharu-card-tile-frame {
+  position: relative;
+  display: block;
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+  background:
+    repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.025) 0 2px, transparent 2px 8px),
+    #0a1210;
+}
+
+.aoharu-card-tile-frame img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: saturate(0.92) contrast(1.02);
+}
+
+.aoharu-card-tile-frame[data-empty="true"]::after {
+  content: "无图";
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--aoharu-faint);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+}
+
+/* 编号像图版下面的一行钢印:全部九位都在,方便和导出目录对照。 */
+.aoharu-card-tile-id {
+  display: block;
+  padding: var(--aoharu-gap-xs) var(--aoharu-gap-s);
+  overflow: hidden;
+  color: var(--aoharu-faint);
+  font-family: var(--aoharu-font-mono);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---------------- スチル ---------------- */
+
+/* スチル缩略图本身就是 512 方形裁切,图版沿用卡片的 1:1 节奏;原图在查看器里看。 */
+.aoharu-photos {
+  min-width: 0;
+}
+
+.aoharu-photos-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--aoharu-gap-xs) var(--aoharu-gap-m);
+  margin-bottom: var(--aoharu-gap-m);
+  padding-bottom: var(--aoharu-gap-m);
+  border-bottom: 1px solid var(--aoharu-line);
+}
+
+.aoharu-photos-title {
+  margin: 0;
+  font-family: var(--aoharu-font-scene);
+  font-size: clamp(17px, 1.9vw, 21px);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-wrap: balance;
+}
+
+.aoharu-photos-meta {
+  margin: 0 0 0 auto;
+  color: var(--aoharu-faint);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.aoharu-photo-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--aoharu-gap-s);
+  min-width: 0;
+  margin-bottom: var(--aoharu-gap-m);
+}
+
+.aoharu-photo-filter-button {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--aoharu-gap-s);
+  min-width: 0;
+  min-height: 32px;
+  max-width: 100%;
+  padding: var(--aoharu-gap-xs) var(--aoharu-gap-m);
+  border: 1px solid var(--aoharu-line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--aoharu-muted);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: color var(--aoharu-t), border-color var(--aoharu-t), background-color var(--aoharu-t);
+}
+
+.aoharu-photo-filter-button:hover {
+  color: var(--aoharu-ink);
+  border-color: var(--aoharu-line-strong);
+}
+
+.aoharu-photo-filter-button[aria-pressed="true"] {
+  color: var(--aoharu-accent);
+  border-color: var(--aoharu-accent);
+  background: var(--aoharu-accent-soft);
+}
+
+.aoharu-photo-filter-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.aoharu-photo-filter-count {
+  color: var(--aoharu-faint);
+  font-family: var(--aoharu-font-mono);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.aoharu-photo-filter-button[aria-pressed="true"] .aoharu-photo-filter-count {
+  color: inherit;
+  opacity: 0.8;
+}
+
+.aoharu-photo-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: var(--aoharu-gap-s);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.aoharu-photo-grid-item {
+  min-width: 0;
+  /* 三百多张图版:屏幕外的项跳过布局与绘制,滚动到附近再渲染。 */
+  content-visibility: auto;
+  contain-intrinsic-size: 124px;
+  contain-intrinsic-size: auto 124px;
+}
+
+.aoharu-photo-tile {
+  display: grid;
+  grid-template-rows: auto auto;
+  width: 100%;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--aoharu-line);
+  border-radius: 4px;
+  background: var(--aoharu-panel);
+  color: var(--aoharu-ink);
+  font: inherit;
+  text-align: left;
+  cursor: zoom-in;
+  touch-action: manipulation;
+  transition: border-color var(--aoharu-t), background-color var(--aoharu-t);
+}
+
+.aoharu-photo-tile:hover {
+  border-color: var(--aoharu-line-strong);
+  background: var(--aoharu-panel-2);
+}
+
+.aoharu-photo-tile-frame {
+  position: relative;
+  display: block;
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+  background:
+    repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.025) 0 2px, transparent 2px 8px),
+    #0a1210;
+}
+
+.aoharu-photo-tile-frame img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: saturate(0.92) contrast(1.02);
+}
+
+.aoharu-photo-tile-frame[data-empty="true"]::after {
+  content: "无图";
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--aoharu-faint);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+}
+
+/* 编号像图版下面的一行钢印;10–12 位都在,和导出目录对得上。 */
+.aoharu-photo-tile-id {
+  display: block;
+  padding: var(--aoharu-gap-xs) var(--aoharu-gap-s);
+  overflow: hidden;
+  color: var(--aoharu-faint);
+  font-family: var(--aoharu-font-mono);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---------------- 图集折叠 ---------------- */
+
+/* 卡片一百多张、スチル三百多张,原先全铺开会把页面拉到十几屏,
+   首屏主任务(看场景)被挤到很下面。默认只露三行,底部渐隐收边,
+   要看全再点「展开全部」。收起只裁高度,不动 content-visibility。
+   424px 正好是三行(列宽 104 时行高约 135),不会把一行切一半;
+   渐隐只压最后 56px,第三行的编号行仍读得到,不会像加载失败。 */
+.aoharu-fold {
+  position: relative;
+  min-width: 0;
+}
+
+.aoharu-fold[data-open="false"] {
+  max-height: 424px;
+  overflow: hidden;
+}
+
+.aoharu-fold[data-open="false"]::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 56px;
+  background: linear-gradient(180deg, transparent, var(--aoharu-bg));
+  pointer-events: none;
+}
+
+/* 展开按钮按内容宽度居中:通栏铺满 1104px 会读成一条分隔线,不像可点的东西。 */
+.aoharu-fold-more {
+  display: block;
+  width: fit-content;
+  min-width: 200px;
+  max-width: 100%;
+  min-height: 40px;
+  margin: var(--aoharu-gap-m) auto 0;
+  padding: var(--aoharu-gap-s) var(--aoharu-gap-l);
+  border: 1px solid var(--aoharu-line-strong);
+  border-radius: var(--aoharu-radius);
+  background: transparent;
+  color: var(--aoharu-muted);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: color var(--aoharu-t), border-color var(--aoharu-t), background-color var(--aoharu-t);
+}
+
+.aoharu-fold-more:hover {
+  color: var(--aoharu-ink);
+  border-color: var(--aoharu-accent);
+  background: var(--aoharu-accent-soft);
+}
+
+/* 条数少到一行都填不满时不摆按钮,免得多一个没用的控件。 */
+.aoharu-fold-more[hidden] {
+  display: none;
+}
+
+/* ---------------- 大图查看器 ---------------- */
+
+.aoharu-viewer {
+  width: min(1080px, 94vw);
+  max-width: calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right) - 12px);
+  max-height: 92svh;
+  margin: auto;
+  padding: 0;
+  overflow: hidden;
+  overscroll-behavior: contain;
+  border: 1px solid var(--aoharu-line-strong);
+  border-radius: calc(var(--aoharu-radius) + 4px);
+  background: var(--aoharu-panel);
+  color: var(--aoharu-ink);
+}
+
+/* 打开查看器时锁住背景滚动;:has 不受支持时退回可滚动,不影响关闭。 */
+.aoharu-page:has(.aoharu-viewer[open]) {
+  overflow: hidden;
+}
+
+/* 只在打开时改 display:未打开时靠 UA 的 display:none 隐藏,不能覆盖掉。 */
+.aoharu-viewer[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+.aoharu-viewer::backdrop {
+  background: rgba(5, 8, 7, 0.86);
+}
+
+.aoharu-viewer-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--aoharu-gap-s) var(--aoharu-gap-m);
+  min-width: 0;
+  padding: var(--aoharu-gap-s) var(--aoharu-gap-m);
+  border-bottom: 1px solid var(--aoharu-line);
+}
+
+.aoharu-viewer-caption {
+  min-width: 0;
+  margin: 0;
+  color: var(--aoharu-muted);
+  font-size: 12px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.aoharu-viewer-kind {
+  color: var(--aoharu-faint);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+}
+
+.aoharu-viewer-id {
+  color: var(--aoharu-ink);
+  font-family: var(--aoharu-font-mono);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+}
+
+.aoharu-viewer-name {
+  overflow-wrap: anywhere;
+}
+
+.aoharu-viewer-count {
+  color: var(--aoharu-faint);
+  font-family: var(--aoharu-font-mono);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.aoharu-viewer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--aoharu-gap-s);
+  margin-left: auto;
+}
+
+.aoharu-viewer-step,
+.aoharu-viewer-close {
+  min-height: 32px;
+  padding: var(--aoharu-gap-xs) var(--aoharu-gap-m);
+  border: 1px solid var(--aoharu-line-strong);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--aoharu-muted);
+  font: inherit;
+  font-size: 12px;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: color var(--aoharu-t), border-color var(--aoharu-t), background-color var(--aoharu-t);
+}
+
+.aoharu-viewer-step:hover,
+.aoharu-viewer-close:hover {
+  color: var(--aoharu-ink);
+  border-color: var(--aoharu-accent);
+}
+
+.aoharu-viewer-close {
+  color: var(--aoharu-ink);
+  background: var(--aoharu-panel-2);
+}
+
+.aoharu-viewer-frame {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 180px;
+  padding: var(--aoharu-gap-m);
+  background: #050807;
+}
+
+.aoharu-viewer-image {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: calc(92svh - 108px);
+  object-fit: contain;
+}
+
+/* ---------------- 窄屏 ---------------- */
+
+/* 断点按内容断:舞台的双栏在 1080px 以下开始挤,侧栏在 900px 以下
+   把主区压得比联系表还窄 —— 就断在这两处,不按设备尺寸。 */
+@media (max-width: 1080px) {
+  .aoharu-stage-view {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 900px) {
+  .aoharu-main {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--aoharu-gap-l);
+  }
+
+  .aoharu-card-grid {
+    grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  }
+
+  .aoharu-photo-grid {
+    grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  }
+
+  /* 侧栏从纵向列表改成横向滑动的角色条:手机端纵向滚动,拇指横向拨更省事。 */
+  .aoharu-rail {
+    position: static;
+    gap: var(--aoharu-gap-s);
+  }
+
+  .aoharu-rail-list {
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(152px, 1fr);
+    overflow-x: auto;
+    padding-bottom: var(--aoharu-gap-xs);
+    scroll-snap-type: x proximity;
+  }
+
+  .aoharu-rail-item {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--aoharu-gap-xs);
+    border-left-width: 1px;
+    border-left-color: var(--aoharu-line);
+    scroll-snap-align: start;
+  }
+
+  .aoharu-rail-item[aria-pressed="true"] {
+    border-left-color: var(--aoharu-accent);
+  }
+
+  .aoharu-rail-note {
+    margin-top: 0;
+  }
+
+  .aoharu-page[data-stage-mode="mini"] {
+    padding-bottom: calc(260px + env(safe-area-inset-bottom));
+  }
+
+  .aoharu-stage[data-mode="mini"] {
+    right: env(safe-area-inset-right);
+    bottom: max(12px, env(safe-area-inset-bottom));
+    left: env(safe-area-inset-left);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: var(--aoharu-gap-m);
+    width: auto;
+    max-height: calc(100dvh - 24px);
+    padding: var(--aoharu-gap-s) var(--aoharu-gutter);
+  }
+
+  .aoharu-stage[data-mode="mini"] .aoharu-stage-bar {
+    grid-column: 2;
+    grid-row: 1;
+    margin: 0;
+  }
+
+  .aoharu-stage[data-mode="mini"] .aoharu-stage-view {
+    grid-column: 1;
+    grid-row: 1;
+    width: min(320px, 38vw);
+  }
+}
+
+@media (max-width: 620px) {
+  .aoharu-page[data-stage-mode="mini"] {
+    padding-bottom: calc(204px + env(safe-area-inset-bottom));
+  }
+
+  .aoharu-stage[data-mode="mini"] {
+    bottom: 0;
+    padding-bottom: calc(var(--aoharu-gap-s) + env(safe-area-inset-bottom));
+  }
+
+  .aoharu-stage[data-mode="mini"] .aoharu-stage-view {
+    width: min(220px, 42vw);
+  }
+
+  .aoharu-cards-meta,
+  .aoharu-photos-meta {
+    margin-left: 0;
+  }
+
+  .aoharu-card-grid {
+    grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+    gap: var(--aoharu-gap-s);
+  }
+
+  .aoharu-photo-grid {
+    grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+    gap: var(--aoharu-gap-s);
+  }
+
+  .aoharu-card-tile-id,
+  .aoharu-photo-tile-id {
+    padding: var(--aoharu-gap-xs);
+    font-size: 9px;
+    letter-spacing: 0;
+  }
+
+  .aoharu-viewer {
+    width: 96vw;
+  }
+
+  .aoharu-viewer-actions {
+    justify-content: flex-end;
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .aoharu-viewer-image {
+    max-height: calc(92svh - 148px);
+  }
+
+  .aoharu-scenes {
+    grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
+  }
+
+  .aoharu-card-title {
+    font-size: 13px;
+  }
+
+  .aoharu-frame {
+    aspect-ratio: 16 / 10;
+  }
+}
+
+/* 宽屏:图集列宽跟着放大。104px 的 1:1 图版在 1440 宽下只剩十一列,
+   每张都小到看不清图,1600 以上给到 132px;折叠高度同步放宽到三行(行高约 152)。 */
+@media (min-width: 1600px) {
+  .aoharu-card-grid,
+  .aoharu-photo-grid {
+    grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  }
+
+  .aoharu-fold[data-open="false"] {
+    max-height: 472px;
+  }
+}
+
+@media (hover: none) {
+  .aoharu-card:hover {
+    transform: none;
+  }
+}
+
+@media (pointer: coarse) {
+  .aoharu-preload,
+  .aoharu-stage-toggle,
+  .aoharu-playmode-select,
+  .aoharu-card-filter-button,
+  .aoharu-photo-filter-button,
+  .aoharu-fold-more,
+  .aoharu-viewer-step,
+  .aoharu-viewer-close {
+    min-height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aoharu-page *,
+  .aoharu-page *::before,
+  .aoharu-page *::after {
+    scroll-behavior: auto !important;
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+/* ---------------- 资源更新坞 ---------------- */
+
+.aoharu-update-host {
+  --gud-radius: var(--aoharu-radius);
+  --gud-font: var(--aoharu-font-ui);
+  --gud-mono: var(--aoharu-font-mono);
+  --gud-surface: color-mix(in srgb, var(--aoharu-panel) 88%, transparent);
+  --gud-panel-surface: var(--aoharu-panel);
+  --gud-ink: var(--aoharu-ink);
+  --gud-muted: var(--aoharu-muted);
+  --gud-faint: var(--aoharu-faint);
+  --gud-line: var(--aoharu-line);
+  --gud-line-strong: var(--aoharu-line-strong);
+  --gud-accent: var(--aoharu-accent);
+  --gud-accent-ink: var(--aoharu-accent-ink);
+  --gud-ok: #9fc4a9;
+  --gud-danger: var(--aoharu-danger);
+  --gud-hover: rgba(255, 255, 255, 0.04);
+  --gud-track: rgba(214, 233, 219, 0.16);
+  max-width: var(--aoharu-max);
+  margin: 0 auto;
+  padding: var(--aoharu-gap-m) var(--aoharu-gutter) 0;
+}
+
+html:not([data-remote="0"]) .aoharu-update-host {
+  display: none;
+}
+
+@media (max-width: 620px) {
+  .aoharu-update-host {
+    padding-top: 10px;
+  }
+}
