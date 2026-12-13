@@ -34,6 +34,7 @@ import UnityPy
 
 from collector.fetch import check_bundle, no_proxy_opener
 from core.catalog.addressables import Catalog
+from games.aoharu.classify import is_character_thumb_key
 from games.aoharu.parse import CHARACTER_NAMES, CHARACTER_ORDER, VOICE_CHARACTER_PREFIX
 
 ASSET_ROOT = "https://asset.ao-kano.com/addressable-assets"
@@ -154,14 +155,15 @@ def cdn_base(appv: str, source: str = "content") -> str:
     raise ValueError(f"未知资源来源: {source}")
 
 
-def _read(opener, url: str) -> bytes:
+def _read(opener, url: str, timeout: float | None = None) -> bytes:
     """用给定 opener 读一个 URL,只带工具 User-Agent。"""
     request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
-    with opener.open(request, timeout=TIMEOUT_SECONDS) as response:
+    request_timeout = TIMEOUT_SECONDS if timeout is None else timeout
+    with opener.open(request, timeout=request_timeout) as response:
         return response.read()
 
 
-def read_hash(opener, appv: str, section: str) -> str:
+def read_hash(opener, appv: str, section: str, timeout: float | None = None) -> str:
     """读取官方版本指纹文件,用于判断 catalog 是否换版。
 
     Args:
@@ -172,7 +174,10 @@ def read_hash(opener, appv: str, section: str) -> str:
     Returns:
         str: 去掉首尾空白的指纹文本。
     """
-    body = _read(opener, _hash_url(appv, section))
+    if timeout is None:
+        body = _read(opener, _hash_url(appv, section))
+    else:
+        body = _read(opener, _hash_url(appv, section), timeout=timeout)
     value = body.decode("ascii", "strict").strip()
     if not value:
         raise ValueError(f"hash 文件为空: {_hash_url(appv, section)}")
@@ -281,6 +286,10 @@ def plan_items(key_to_bundle: dict[str, str], specs: Iterable[Spec],
     items: list[dict[str, Any]] = []
     for spec in specs:
         assets = sorted(asset for asset in key_to_bundle if asset.startswith(spec.prefix))
+        if spec.key == "adult-thumb":
+            # 角色前缀命名的封面缩略图(3001.png 一类)不在发布范围,不要进
+            # 取回计划,否则首次安装会在更新校验里整批被拒。
+            assets = [asset for asset in assets if not is_character_thumb_key(asset)]
         if pattern is not None:
             assets = [asset for asset in assets if pattern.search(asset)]
         if limit is not None:

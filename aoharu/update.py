@@ -141,9 +141,11 @@ def validate_items(
     只校验**本次计划内的条目**:catalog 里还有背景、BGM、界面图等范围外
     资源,``classify`` 对它们返回 ``None`` 是预期的,不能因此拒绝整次更新。
 
-    旧取回缓存里可能留着前缀匹配、分类器却不识别的历史键(实测 21 个,
-    如 ``adult-thumb/3001.png``),建库一直跳过它们。``tolerated`` 传入这些
-    旧键时沿用原口径;不在其中的未知段仍然报错,避免新资源被静默丢弃。
+    旧取回缓存里可能留着前缀匹配、分类器却不识别的历史键,建库一直跳过
+    它们。``tolerated`` 传入这些旧键时沿用原口径;不在其中的未知段仍然
+    报错,避免新资源被静默丢弃。按角色前缀命名的封面缩略图
+    (``Thumbnail/3001.png`` 一类)是 catalog 里长期存在的范围外键,不发布
+    入库,也不依赖旧缓存才被容忍,否则首次安装每次都会被它们拒绝。
 
     官方新增角色时,卡片与语音前缀会先于代码里的映射出现。这里只把无法
     归属的条目作为返回值报告,不再拒绝整次更新:页面可以把它们显示为
@@ -183,7 +185,7 @@ def validate_items(
             raise UpdateError(f"更新条目缺少 spec: {asset}")
         classification = classifier(asset)
         if classification is None:
-            if asset not in allowed_unknown:
+            if asset not in allowed_unknown and not classify_keys.is_character_thumb_key(asset):
                 unknown_sections.append(asset)
             continue
         if spec in CARD_SPECS and parse_text.card_character(identifier) is None:

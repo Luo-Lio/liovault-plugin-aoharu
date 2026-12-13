@@ -13,7 +13,7 @@ Aoharu 客户端里没有场景脚本：每段场景由三个 MP4 片段组成�
 | 资源 | 键前缀 | 形态 |
 | --- | --- | --- |
 | 场景片段 | `Assets/Hal.Unity/AA/Adult/SceneAnimationBytes/` | 键为 10 位场景 ID 加 1 位数字；正式数据只用 1 到 3，观看层也只接受 1 到 3，其他序号会导致目录校验失败 |
-| 场景缩略图 | `.../Adult/NSFW_Anime/Thumbnail/` | 以 10 位场景 ID 命名的 PNG |
+| 场景缩略图 | `.../Adult/NSFW_Anime/Thumbnail/` | 以 10 位场景 ID 命名的 PNG；同目录下按角色前缀命名的四位缩略图（如 `3001.png`）不在发布范围，取回计划直接排除，更新校验也不再把它们当未知段拒绝 |
 | 场景图标 | `.../Adult/NSFW_Anime/Icon/` | 以 10 位场景 ID 命名的 PNG |
 | 卡片原图 | `.../Normal/Card/FullScreen/` | 以 9 位卡片 ID 命名的 PNG |
 | 卡片缩略图 | `.../Normal/Card/Thumbnail/` | 以 9 位卡片 ID 命名的 PNG |

@@ -116,7 +116,7 @@ def load_installed(library_root: Path) -> Installed:
     )
 
 
-def _appv_exists(opener, appv: str) -> bool:
+def _appv_exists(opener, appv: str, timeout: float | None = None) -> bool:
     """判断官方是否已发布某个 ``appv``。
 
     ``catalog_<appv>.hash`` 是版本指纹:200 表示存在,403/404 表示尚未发布。
@@ -137,7 +137,10 @@ def _appv_exists(opener, appv: str) -> bool:
         时间 O(单次 HTTP 请求)。
     """
     try:
-        fetch.read_hash(opener, appv, "ContentAssets")
+        if timeout is None:
+            fetch.read_hash(opener, appv, "ContentAssets")
+        else:
+            fetch.read_hash(opener, appv, "ContentAssets", timeout=timeout)
     except urllib.error.HTTPError as exc:
         if exc.code in (403, 404):
             return False
@@ -145,7 +148,7 @@ def _appv_exists(opener, appv: str) -> bool:
     return True
 
 
-def latest_appv(current: str, opener) -> str:
+def latest_appv(current: str, opener, timeout: float | None = None) -> str:
     """从当前版本向上探测官方最新 ``appv``。
 
     Args:
@@ -162,7 +165,12 @@ def latest_appv(current: str, opener) -> str:
     复杂度:
         时间 O(探测次数 × 单次请求)。
     """
-    return aoharu_update.probe_latest(current, lambda appv: _appv_exists(opener, appv))
+    def exists(appv: str) -> bool:
+        if timeout is None:
+            return _appv_exists(opener, appv)
+        return _appv_exists(opener, appv, timeout=timeout)
+
+    return aoharu_update.probe_latest(current, exists)
 
 
 def _sidecar_records(root: Path) -> list[dict[str, Any]]:

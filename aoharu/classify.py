@@ -16,6 +16,8 @@ from __future__ import annotations
 import re
 from typing import Any
 
+from .parse import VOICE_CHARACTER_PREFIX
+
 #: ContentAssets 中两套资源目录的公共前缀。
 AA = "Assets/Hal.Unity/AA/"
 
@@ -41,6 +43,8 @@ TEXT_GAMETEXT_KEY = "Assets/Goat.Unity/AA/GameText/JA/GameText.csv"
 SCENE_KEY_RE = re.compile(re.escape(SCENE_PREFIX) + r"(\d{11})\.bytes\Z")
 #: 场景封面/图标的文件名:10 位场景 ID + ``.png``。
 SCENE_IMAGE_KEY_RE = re.compile(r"(\d{10})\.png\Z")
+#: 按角色前缀命名的封面缩略图键,如 ``Thumbnail/3001.png``(3001 为角色语音前缀)。
+CHARACTER_THUMB_KEY_RE = re.compile(re.escape(THUMB_PREFIX) + r"(\d{4})\.png\Z")
 #: 卡片原图与缩略图的文件名:9 位卡片 ID + ``.png``。
 CARD_IMAGE_KEY_RE = re.compile(r"(\d{9})\.png\Z")
 #: スチル原图与缩略图的文件名:9 位卡片 ID + 1 到 3 位序号 + ``.png``。
@@ -127,6 +131,29 @@ def text_section(key: str) -> str | None:
     if key.startswith(TEXT_MASTER_PREFIX) and key.lower().endswith(".csv"):
         return "text-master"
     return None
+
+
+def is_character_thumb_key(key: str) -> bool:
+    """判断是否为按角色前缀命名的封面缩略图键,如 ``Thumbnail/3001.png``。
+
+    这类键长期存在于官方 catalog 里,文件名是语音角色前缀(3001 等四位)
+    而不是 10 位场景 ID。本期观看层不发布它们:``classify`` 对它们返回
+    ``None``,建库时跳过。单独认出这一组,是为了让更新计划把它们当作
+    已知的范围外键排除,而不是当成未识别的新资源段拒绝整次更新。
+
+    Args:
+        key: Addressables location key。
+
+    Returns:
+        bool: 已知角色封面缩略图为 ``True``;其它键为 ``False``。
+
+    复杂度:
+        时间 O(len(key))。
+    """
+    if not isinstance(key, str):
+        return False
+    match = CHARACTER_THUMB_KEY_RE.fullmatch(key)
+    return bool(match and match.group(1) in VOICE_CHARACTER_PREFIX)
 
 
 def _classify_scene(key: str) -> dict[str, Any] | None:

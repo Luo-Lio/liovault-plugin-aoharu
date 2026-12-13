@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import time
 from typing import Any
 
 from core.game_update_contract import (
@@ -28,6 +29,9 @@ MODES = (
     ),
 )
 
+_PROBE_CACHE_TTL_SECONDS = 300.0
+_PROBE_CACHE: dict[str, tuple[float, str]] = {}
+
 
 class AoharuUpdateProvider:
     """Aoharu 的更新 provider。"""
@@ -51,7 +55,21 @@ class AoharuUpdateProvider:
             installed = load_installed(ctx.library_root)
             active_opener = ctx.opener if ctx.opener is not None else no_proxy_opener()
             active_opener = timeout_opener(active_opener, ctx.network_timeout)
-            latest = latest_appv(installed.appv, active_opener)
+            now = time.monotonic()
+            cached = _PROBE_CACHE.get(installed.appv)
+            if (
+                not ctx.refresh
+                and cached is not None
+                and now - cached[0] < _PROBE_CACHE_TTL_SECONDS
+            ):
+                latest = cached[1]
+            else:
+                latest = latest_appv(
+                    installed.appv,
+                    active_opener,
+                    timeout=ctx.network_timeout,
+                )
+                _PROBE_CACHE[installed.appv] = (time.monotonic(), latest)
         except Exception as exc:  # noqa: BLE001 - 检查失败只影响该游戏状态
             return base_item(
                 "aoharu",

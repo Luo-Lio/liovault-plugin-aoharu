@@ -6,6 +6,7 @@ from games.aoharu.classify import (
     FAMILY_ADULT,
     FAMILY_NORMAL,
     classify,
+    is_character_thumb_key,
     scene_parts,
     text_section,
     voice_family,
@@ -124,6 +125,20 @@ def test_classify_card_images_returns_the_full_card_contract(key, expected):
 def test_unknown_or_out_of_scope_keys_are_not_classified(key):
     """范围外的键返回 ``None``,不得伪造 ``other`` 兜底入库。"""
     assert classify(key) is None
+
+
+@pytest.mark.parametrize("key, expected", [
+    ("Assets/Hal.Unity/AA/Adult/NSFW_Anime/Thumbnail/3001.png", True),
+    ("Assets/Hal.Unity/AA/Adult/NSFW_Anime/Thumbnail/3008.png", True),
+    ("Assets/Hal.Unity/AA/Adult/NSFW_Anime/Thumbnail/1001100171.png", False),
+    ("Assets/Hal.Unity/AA/Adult/NSFW_Anime/Thumbnail/9999.png", False),
+    ("Assets/Hal.Unity/AA/Adult/NSFW_Anime/Thumbnail/sub/3001.png", False),
+    ("Assets/Hal.Unity/AA/Adult/NSFW_Anime/Icon/3001.png", False),
+    (None, False),
+])
+def test_is_character_thumb_key_only_matches_known_role_prefixes(key, expected):
+    """只有已知角色前缀的四位缩略图才算范围外封面键。"""
+    assert is_character_thumb_key(key) is expected
 
 
 def test_classify_rejects_non_string_keys():

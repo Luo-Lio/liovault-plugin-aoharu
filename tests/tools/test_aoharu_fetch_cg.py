@@ -11,6 +11,7 @@ from tools.aoharu_fetch_cg import (
     AA_ADULT,
     AA_NORMAL,
     _family_specs,
+    _read,
     build_gallery_data,
     load_application_catalog,
     load_catalog,
@@ -18,6 +19,28 @@ from tools.aoharu_fetch_cg import (
     parse_h_episode,
     plan_items,
 )
+
+
+def test_read_uses_explicit_timeout():
+    calls = []
+
+    class Response:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, exc_type, exc, tb):
+            return False
+
+        def read(self):
+            return b"body"
+
+    class Opener:
+        def open(self, request, *, timeout):
+            calls.append(timeout)
+            return Response()
+
+    assert _read(Opener(), "https://example.test/resource", timeout=8) == b"body"
+    assert calls == [8]
 
 
 def test_family_specs_expand_known_families_and_reject_unknown():
@@ -97,6 +120,21 @@ def test_plan_items_only_filter_keeps_matching_assets_per_spec():
 
     with pytest.raises(ValueError):
         plan_items(key_to_bundle, specs, only="[")
+
+
+def test_plan_items_excludes_character_thumb_keys():
+    """角色前缀封面缩略图不在发布范围,不进取回计划。"""
+    key_to_bundle = {
+        AA_ADULT + "NSFW_Anime/Thumbnail/1001100171.png": "scene-thumb.bundle",
+        AA_ADULT + "NSFW_Anime/Thumbnail/3001.png": "yui-thumb.bundle",
+        AA_ADULT + "NSFW_Anime/Thumbnail/9999.png": "unknown-thumb.bundle",
+    }
+    items = plan_items(key_to_bundle, _family_specs(["adult"]))
+    assets = {item["asset"] for item in items}
+    assert AA_ADULT + "NSFW_Anime/Thumbnail/1001100171.png" in assets
+    assert AA_ADULT + "NSFW_Anime/Thumbnail/3001.png" not in assets
+    # 未知四位键仍进计划,交给更新校验报错,不能在这里悄悄吞掉。
+    assert AA_ADULT + "NSFW_Anime/Thumbnail/9999.png" in assets
 
 
 def test_plan_items_maps_voice_to_m4a_and_text_to_csv():

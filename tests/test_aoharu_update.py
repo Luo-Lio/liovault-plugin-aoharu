@@ -2,12 +2,32 @@
 
 import csv
 import io
+import urllib.error
+from dataclasses import replace
+from types import SimpleNamespace
 
 import pytest
 
-from games.aoharu import update
+from core.game_update_contract import UpdateContext
+from games.aoharu import update, update_provider
+from games.aoharu.tools import aoharu_update as runtime_cli_update
 
 AA = "Assets/Hal.Unity/AA/"
+
+
+def _update_context(tmp_path, *, appv: str, refresh: bool) -> UpdateContext:
+    return UpdateContext(
+        game="aoharu",
+        name="Aoharu",
+        pointer={"source_asset_version": appv},
+        checked_at="2026-12-13T00:00:00Z",
+        refresh=refresh,
+        library_root=tmp_path,
+        index_path=tmp_path / "index.json",
+        catalog_cache_root=tmp_path / "cache",
+        opener=object(),
+        network_timeout=8,
+    )
 
 
 def _item(
@@ -113,6 +133,68 @@ def test_probe_latest_returns_current_when_next_version_is_missing():
     assert update.probe_latest("appv111", lambda appv: False) == "appv111"
 
 
+def test_latest_appv_passes_timeout_to_each_probe(monkeypatch):
+    calls = []
+
+    def exists(opener, appv, timeout=None):
+        calls.append((opener, appv, timeout))
+        return appv == "appv112"
+
+    monkeypatch.setattr(runtime_cli_update, "_appv_exists", exists)
+    opener = object()
+
+    assert runtime_cli_update.latest_appv("appv111", opener, timeout=8) == "appv112"
+    assert calls == [(opener, "appv112", 8), (opener, "appv113", 8)]
+
+
+def test_update_provider_passes_network_timeout_to_version_probe(tmp_path, monkeypatch):
+    appv = "appv901"
+    calls = []
+
+    class Opener:
+        def open(self, request, *, timeout):
+            calls.append(timeout)
+            raise urllib.error.HTTPError(
+                request.full_url, 404, "missing", {}, None
+            )
+
+    monkeypatch.setattr(
+        runtime_cli_update,
+        "load_installed",
+        lambda library_root: SimpleNamespace(appv=appv),
+    )
+    context = replace(_update_context(tmp_path, appv=appv, refresh=True), opener=Opener())
+
+    result = update_provider.PROVIDER.check(context)
+
+    assert result["state"] == "current"
+    assert calls == [8]
+
+
+def test_update_provider_reuses_nonforced_probe_and_refreshes_when_forced(tmp_path, monkeypatch):
+    appv = "appv902"
+    calls = []
+
+    def latest(current, opener, timeout=None):
+        calls.append((current, timeout))
+        return current
+
+    monkeypatch.setattr(runtime_cli_update, "load_installed", lambda _: SimpleNamespace(appv=appv))
+    monkeypatch.setattr(runtime_cli_update, "latest_appv", latest)
+    update_provider._PROBE_CACHE.clear()
+    try:
+        normal = _update_context(tmp_path, appv=appv, refresh=False)
+        forced = _update_context(tmp_path, appv=appv, refresh=True)
+
+        update_provider.PROVIDER.check(normal)
+        update_provider.PROVIDER.check(normal)
+        update_provider.PROVIDER.check(forced)
+
+        assert calls == [(appv, 8), (appv, 8)]
+    finally:
+        update_provider._PROBE_CACHE.clear()
+
+
 def test_plan_update_splits_reuse_new_changed_and_missing():
     items = [
         _card("100110001", "a.bundle"),
@@ -204,15 +286,27 @@ def test_validate_items_accepts_known_cards_photos_voices_and_text():
 def test_validate_items_tolerates_legacy_unknown_section_only_when_listed():
     """旧缓存里的畸形键可以继续跳过,新出现的未知段仍要报错。"""
     broken = _item(
+        AA + "Adult/NSFW_Anime/Thumbnail/9999.png",
+        spec="adult-thumb",
+        identifier="9999",
+        bundle="legacy.bundle",
+        dest="adult/thumb/9999.png",
+    )
+    update.validate_items([broken], tolerated={broken["asset"]})
+    with pytest.raises(update.UpdateError, match="未识别的资源段"):
+        update.validate_items([broken])
+
+
+def test_validate_items_accepts_character_thumb_without_toleration():
+    """角色前缀封面缩略图是长期存在的范围外键,首次安装没有旧缓存也要放行。"""
+    thumb = _item(
         AA + "Adult/NSFW_Anime/Thumbnail/3001.png",
         spec="adult-thumb",
         identifier="3001",
         bundle="legacy.bundle",
         dest="adult/thumb/3001.png",
     )
-    update.validate_items([broken], tolerated={broken["asset"]})
-    with pytest.raises(update.UpdateError, match="未识别的资源段"):
-        update.validate_items([broken])
+    assert update.validate_items([thumb]) == []
 
 
 def test_plan_update_reuses_tolerated_legacy_item():
