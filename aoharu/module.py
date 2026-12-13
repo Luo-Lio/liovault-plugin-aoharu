@@ -209,6 +209,98 @@ class AoharuModule:
         return list(dict.fromkeys(value))
 
     @staticmethod
+    def validate_delete_selection(
+        delete_characters: Any, delete_stories: Any
+    ) -> dict[str, list[str]]:
+        """校验资源删除的角色键与场景 ID 选择。
+
+        Args:
+            delete_characters: 角色 slug 列表；可以为空。
+            delete_stories: 10 位场景 ID 列表；可以为空。
+
+        Returns:
+            dict[str, list[str]]: ``{characters, stories}``，已去重。
+
+        Raises:
+            ValueError: 两边都为空、元素不是非空字符串、按 ``unassigned``
+                删除，或场景 ID 不是 10 位数字。
+        """
+        from .deletion import validate_delete_selection
+
+        return validate_delete_selection(delete_characters, delete_stories)
+
+    def plan_delete(
+        self,
+        delete_characters: Any,
+        delete_stories: Any,
+        index: Any,
+        catalog: Any,
+        overlay: Any,
+        *,
+        generation_root: str | Path | None = None,
+    ) -> dict[str, list[str]]:
+        """把角色与场景选择展开成索引 key 与派生目录过滤计划。
+
+        Args:
+            delete_characters: 角色 slug 列表。
+            delete_stories: 10 位场景 ID 列表。
+            index: 当前代际索引。
+            catalog: 当前 ``derived/catalog.json`` 内容。
+            overlay: 当前增量观看清单；没有时为 ``None``。
+            generation_root: 代际根目录；计划不使用盘上文件，仅为契约对齐保留。
+
+        Returns:
+            dict[str, list[str]]: ``{keys, story_keys, character_ids, art_ids}``。
+
+        Raises:
+            ValueError: 选择不合法、没有匹配到内容，或该选择会删空全部角色。
+        """
+        from .deletion import plan_delete
+
+        return plan_delete(
+            delete_characters,
+            delete_stories,
+            index,
+            catalog,
+            overlay,
+            generation_root=generation_root,
+        )
+
+    @staticmethod
+    def filter_delete_artifacts(payloads: Any, plan: Any) -> dict[str, bytes]:
+        """按删除计划摘掉 ``catalog.json`` 里的行并重算统计。
+
+        Args:
+            payloads: 重建派生目录得到的 ``{相对路径: bytes}`` 映射。
+            plan: :meth:`plan_delete` 的返回值。
+
+        Returns:
+            dict[str, bytes]: 至少含 ``catalog.json`` 的非空映射。
+
+        Raises:
+            ValueError: 映射、``catalog.json`` 或计划字段无效。
+        """
+        from .deletion import filter_delete_artifacts
+
+        return filter_delete_artifacts(payloads, plan)
+
+    @staticmethod
+    def filter_delete_overlay(document: Any, plan: Any) -> Any:
+        """按删除计划过滤增量观看清单的条目。
+
+        Args:
+            document: 当前 ``derived/view/overlay.json`` 内容。
+            plan: :meth:`plan_delete` 的返回值。
+
+        Returns:
+            dict[str, Any] | None: 过滤后的文档；条目全空为 ``None``；文档结构
+            不符时原样返回。
+        """
+        from .deletion import filter_delete_overlay
+
+        return filter_delete_overlay(document, plan)
+
+    @staticmethod
     def import_profile() -> Any:
         """返回 Aoharu 的资源包导入契约。"""
         from core.library.import_profile import ImportProfile

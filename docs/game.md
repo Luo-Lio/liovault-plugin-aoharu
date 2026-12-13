@@ -57,6 +57,12 @@ python -m collector.cli update --game aoharu --library ..\data\library-root --ch
 
 导入后按新代际裁剪目录：场景只保留仍有片段的条目，卡片与剧照至少保留一张图，角色只保留仍有资源的条目，场景档案序号与统计块重算。只导入卡片或剧照时 `catalog.scenes` 为空数组，观看层接受这种形态。格式与事务细节见[资源包导入](../../technical/resource-import.md)。
 
+## 资源删除
+
+选择性删除由 `games/aoharu/deletion.py` 实现主程序要求的四个能力，请求体为 `{game: aoharu, action: delete, delete_characters, delete_stories}`。页面在角色详情提供「删除该角色资源」，在场景行提供单场景删除；两个入口只在本地会话显示，目录里只剩一个角色时整角入口隐藏，避免删空。角色键是目录里的 slug（`yui` 一类），场景键是 10 位场景 ID。角色选择删掉该角色的全部场景、卡片与スチル；场景选择只删该场景的片段、封面与图标，角色级立绘和卡片不动。スチル带 `card` 字段且前 9 位命中被删卡片时连带删除，`character` 为空的差分图也按此处理。语音按引用关系判定：一份语音还被任何存活场景的 `voice1` 或 `voice2` 引用就保留，同一 ID 在 adult 与 normal 双库并存时只删 `resolve_voice` 实际解析到的那一份。`text-master` 与 `text-gametext` 是全局共享，任何选择都不删。
+
+计划形状是 `keys/story_keys/character_ids/art_ids` 四组字符串集合，`story_keys` 放场景 ID，`art_ids` 放被删卡片 ID。`build_derived` 不在删除后重跑整代重建，`catalog.json` 的残留行由 `filter_delete_artifacts` 摘除并重算角色场景数、档案序号与统计块。会删空全部角色的选择在校验期拒绝，整游戏删除走设置页的卸载入口。
+
 ## 游戏专属规则
 
 资源路径、片段命名、角色键到显示名的映射只适用于 Aoharu。跨游戏的模块边界与资源库格式见[公共架构文档](../../technical/architecture.md)和[资源库格式](../../technical/library-format.md)。

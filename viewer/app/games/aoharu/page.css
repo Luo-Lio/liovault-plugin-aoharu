@@ -837,6 +837,32 @@ body.aoharu-page {
   font-size: 12px;
 }
 
+.aoharu-delete-character {
+  min-height: 36px;
+  margin-left: auto;
+  padding: var(--aoharu-gap-xs) var(--aoharu-gap-m);
+  border: 1px solid rgba(217, 138, 122, 0.48);
+  border-radius: 6px;
+  background: rgba(217, 138, 122, 0.08);
+  color: #f0b6aa;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: border-color var(--aoharu-t), background-color var(--aoharu-t), color var(--aoharu-t);
+}
+
+.aoharu-delete-character:hover {
+  border-color: var(--aoharu-danger);
+  background: rgba(217, 138, 122, 0.16);
+  color: #ffd3ca;
+}
+
+.aoharu-delete-character[hidden],
+.aoharu-scene-delete[hidden] {
+  display: none;
+}
+
 /* 卡片之间 16 ≥ 卡片内边距 16:间距不小于内边距,卡片才不会被视觉上粘成一片。 */
 .aoharu-scenes {
   display: grid;
@@ -849,6 +875,12 @@ body.aoharu-page {
 
 .aoharu-scene {
   min-width: 0;
+}
+
+.aoharu-scene-row {
+  position: relative;
+  min-width: 0;
+  height: 100%;
 }
 
 .aoharu-card {
@@ -876,6 +908,37 @@ body.aoharu-page {
 .aoharu-card[aria-pressed="true"] {
   border-color: var(--aoharu-accent);
   box-shadow: inset 0 0 0 1px rgba(217, 160, 91, 0.4);
+}
+
+.aoharu-scene-delete {
+  position: absolute;
+  top: var(--aoharu-gap-s);
+  right: var(--aoharu-gap-s);
+  display: grid;
+  place-items: center;
+  align-self: start;
+  width: 36px;
+  height: 36px;
+  margin: 0;
+  z-index: 1;
+  border: 1px solid rgba(217, 138, 122, 0.5);
+  border-radius: 6px;
+  background: rgba(11, 16, 14, 0.88);
+  color: #f0b6aa;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: border-color var(--aoharu-t), background-color var(--aoharu-t), color var(--aoharu-t);
+}
+
+.aoharu-scene-delete:hover {
+  border-color: var(--aoharu-danger);
+  background: rgba(54, 27, 24, 0.96);
+  color: #ffd3ca;
+}
+
+.aoharu-scene-delete svg {
+  width: 18px;
+  height: 18px;
 }
 
 .aoharu-card-thumb {
@@ -1516,6 +1579,108 @@ body.aoharu-page {
   object-fit: contain;
 }
 
+/* 删除确认保持单层边界,危险色只用于确认动作与明确的错误状态。 */
+.aoharu-delete-dialog {
+  width: min(480px, calc(100vw - 32px));
+  max-width: calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right) - 24px);
+  margin: auto;
+  padding: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--aoharu-line-strong);
+  border-radius: var(--aoharu-radius);
+  background: var(--aoharu-panel);
+  color: var(--aoharu-ink);
+}
+
+.aoharu-delete-dialog::backdrop {
+  background: rgba(5, 8, 7, 0.82);
+}
+
+.aoharu-delete-dialog[open] {
+  display: block;
+}
+
+.aoharu-delete-content {
+  padding: var(--aoharu-gap-l);
+}
+
+.aoharu-delete-title {
+  margin: 0 0 var(--aoharu-gap-m);
+  font-family: var(--aoharu-font-scene);
+  font-size: 20px;
+  font-weight: 600;
+  text-wrap: balance;
+}
+
+.aoharu-delete-copy {
+  margin: 0;
+  color: var(--aoharu-muted);
+  font-size: 13px;
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+
+.aoharu-delete-error {
+  margin: var(--aoharu-gap-m) 0 0;
+  padding: var(--aoharu-gap-s) var(--aoharu-gap-m);
+  border-left: 2px solid var(--aoharu-danger);
+  background: rgba(217, 138, 122, 0.08);
+  color: #f0b6aa;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.aoharu-delete-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--aoharu-gap-s);
+  margin-top: var(--aoharu-gap-l);
+}
+
+.aoharu-delete-cancel,
+.aoharu-delete-submit {
+  min-height: 40px;
+  padding: var(--aoharu-gap-s) var(--aoharu-gap-m);
+  border: 1px solid var(--aoharu-line-strong);
+  border-radius: 6px;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: border-color var(--aoharu-t), background-color var(--aoharu-t), color var(--aoharu-t);
+}
+
+.aoharu-delete-cancel {
+  background: transparent;
+  color: var(--aoharu-muted);
+}
+
+.aoharu-delete-cancel:hover:not(:disabled) {
+  border-color: var(--aoharu-accent);
+  color: var(--aoharu-ink);
+}
+
+.aoharu-delete-submit {
+  border-color: var(--aoharu-danger);
+  background: var(--aoharu-danger);
+  color: #24100d;
+  font-weight: 600;
+}
+
+.aoharu-delete-submit:hover:not(:disabled) {
+  border-color: #efaa9b;
+  background: #efaa9b;
+}
+
+.aoharu-delete-cancel:disabled,
+.aoharu-delete-submit:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
 /* ---------------- 窄屏 ---------------- */
 
 /* 断点按内容断:舞台的双栏在 1080px 以下开始挤,侧栏在 900px 以下
@@ -1640,6 +1805,10 @@ body.aoharu-page {
     width: 96vw;
   }
 
+  .aoharu-delete-content {
+    padding: var(--aoharu-gap-m);
+  }
+
   .aoharu-viewer-actions {
     justify-content: flex-end;
     width: 100%;
@@ -1692,6 +1861,18 @@ body.aoharu-page {
   .aoharu-viewer-step,
   .aoharu-viewer-close {
     min-height: 44px;
+  }
+
+  .aoharu-delete-character,
+  .aoharu-scene-delete,
+  .aoharu-delete-cancel,
+  .aoharu-delete-submit {
+    min-height: 44px;
+  }
+
+  .aoharu-scene-delete {
+    width: 44px;
+    height: 44px;
   }
 }
 

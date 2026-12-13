@@ -22,7 +22,7 @@
 
 import { createBatchDownload } from '../../core/batch-download.js'
 import { fetchJson, loadConfig } from '../../core/config.js'
-import { startTask } from '../../core/downloads.js'
+import { listTasks, startTask } from '../../core/downloads.js'
 import { mountGameUpdateDock } from '../../core/game-update-dock.js'
 import { loadGeneration, parseManifest } from '../../core/library.js'
 import { mediaElementEntry, registerPausable } from '../../core/media-session.js'
@@ -106,7 +106,14 @@ function initDom() {
   dom.finish = $('#ahFinish')
   dom.groupName = $('#ahGroupName')
   dom.groupMeta = $('#ahGroupMeta')
+  dom.deleteCharacter = $('#ahDeleteCharacter')
   dom.sceneList = $('#ahSceneList')
+  dom.deleteDialog = $('#ahDeleteDialog')
+  dom.deleteTitle = $('#ahDeleteTitle')
+  dom.deleteCopy = $('#ahDeleteCopy')
+  dom.deleteError = $('#ahDeleteError')
+  dom.deleteCancel = $('#ahDeleteCancel')
+  dom.deleteSubmit = $('#ahDeleteSubmit')
   dom.voice = $('#ahVoice')
   dom.preload = $('#ahPreload')
   dom.cards = $('#ahCards')
@@ -160,6 +167,10 @@ const state = {
   // 默认连播;浏览器入口在 init 里按 localStorage 覆盖。
   playMode: 'chain',
   stageManuallyCollapsed: false,
+  deleteConfirm: { target: null, trigger: null, busy: false },
+  deleteTaskIds: new Set(),
+  deleteTaskPollTimer: null,
+  deleteTaskPollBusy: false,
   // 资源更新坞与批量下载弹窗;前者在 init 里挂载,后者等目录就绪后创建。
   updateDock: null,
   batch: null,
@@ -686,15 +697,18 @@ function renderArchive() {
     item.append(createCard(scene))
     dom.sceneList.append(item)
   }
+  syncDeleteAvailability()
   markSelected()
 }
 
 /**
  * 生成一张场景卡。
  * @param {object} scene - 已校验场景。
- * @returns {HTMLButtonElement} 可点击的卡片。
+ * @returns {HTMLDivElement} 场景卡片与独立删除入口组成的行。
  */
 function createCard(scene) {
+  const row = document.createElement('div')
+  row.className = 'aoharu-scene-row'
   const button = document.createElement('button')
   button.type = 'button'
   button.className = 'aoharu-card'
@@ -759,7 +773,228 @@ function createCard(scene) {
     selectScene(scene.id, { autoplay: true })
   })
   state.cardById.set(scene.id, button)
-  return button
+
+  const remove = document.createElement('button')
+  remove.type = 'button'
+  remove.className = 'aoharu-scene-delete'
+  remove.dataset.aoharuDeleteScene = 'true'
+  remove.dataset.sceneId = scene.id
+  remove.dataset.sceneTitle = scene.title
+  remove.hidden = !state.isLocal
+  remove.title = '删除该场景资源'
+  remove.setAttribute('aria-label', '删除「' + scene.title + '」的场景资源')
+  remove.setAttribute('aria-haspopup', 'dialog')
+  remove.setAttribute('aria-controls', 'ahDeleteDialog')
+  remove.setAttribute('aria-expanded', 'false')
+  remove.append(deleteIcon())
+  row.dataset.hasDelete = String(!remove.hidden)
+  row.append(button, remove)
+  return row
+}
+
+/** @returns {SVGElement} 删除入口使用的装饰图标。 */
+function deleteIcon() {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+  svg.setAttribute('viewBox', '0 0 20 20')
+  svg.setAttribute('fill', 'none')
+  svg.setAttribute('stroke', 'currentColor')
+  svg.setAttribute('stroke-width', '1.5')
+  svg.setAttribute('stroke-linecap', 'round')
+  svg.setAttribute('stroke-linejoin', 'round')
+  svg.setAttribute('aria-hidden', 'true')
+  const bin = document.createElementNS('http://www.w3.org/2000/svg', 'path')
+  bin.setAttribute('d', 'M4.5 6h11M8 6V4.2h4V6m2.8 0-.7 10H5.9L5.2 6m3 3v4m3.6-4v4')
+  svg.append(bin)
+  return svg
+}
+
+/** @returns {void} 按本机会话状态同步资源删除入口。 */
+function syncDeleteAvailability() {
+  if (dom.deleteCharacter) {
+    dom.deleteCharacter.hidden = !state.isLocal || (state.catalog?.characters.length ?? 0) <= 1
+  }
+  for (const button of dom.sceneList.querySelectorAll('[data-aoharu-delete-scene]')) {
+    button.hidden = !state.isLocal || !button.dataset.sceneId
+    const row = button.closest('.aoharu-scene-row')
+    if (row) row.dataset.hasDelete = String(!button.hidden)
+  }
+}
+
+/** @param {object} target - 待删除角色或场景。 @param {HTMLElement} trigger - 触发按钮。 @returns {void} */
+function openDeleteConfirm(target, trigger) {
+  if (!state.isLocal || state.deleteConfirm.busy || !target || !trigger) return
+  const isCharacter = target.kind === 'character'
+  const key = String(target.key ?? '')
+  if (isCharacter && !state.catalog.characters.some((character) => character.key === key)) return
+  if (!isCharacter && (target.kind !== 'scene' || !state.catalog.scenes.some((scene) => scene.id === key))) return
+
+  const scene = isCharacter ? null : state.catalog.scenes.find((item) => item.id === key)
+  const character = isCharacter ? state.catalog.characters.find((item) => item.key === key) : null
+  const name = String(target.name || (isCharacter ? character?.name : scene?.title) || key)
+  state.deleteConfirm.target = { kind: isCharacter ? 'character' : 'scene', key, name }
+  state.deleteConfirm.trigger = trigger
+  dom.deleteTitle.textContent = isCharacter ? '删除角色资源' : '删除场景资源'
+  dom.deleteCopy.textContent = isCharacter
+    ? `将删除「${name}」的全部场景片段、封面与图标、卡片和剧照，以及仅由该角色使用的语音。共享语音、文本条目、其他角色与其他内容不在删除范围。此操作不可撤销，但可以重新下载。`
+    : `将删除「${name}」的场景片段、封面、图标与独占语音。共享语音、文本条目及其他内容不在删除范围。此操作不可撤销，但可以重新下载。`
+  dom.deleteError.hidden = true
+  dom.deleteError.textContent = ''
+  dom.deleteSubmit.disabled = false
+  dom.deleteSubmit.textContent = '确认删除'
+  dom.deleteCancel.disabled = false
+  trigger.setAttribute('aria-expanded', 'true')
+  dom.deleteDialog.showModal()
+  dom.deleteCancel.focus()
+}
+
+/** @param {object} target - 当前确认的删除范围。 @returns {Promise<string>} 新建任务 id。 */
+async function submitDeleteRequest(target) {
+  if (!state.isLocal || !target || !target.key) return ''
+  const payload = target.kind === 'character'
+    ? { game: GAME, action: 'delete', delete_characters: [target.key] }
+    : target.kind === 'scene'
+      ? { game: GAME, action: 'delete', delete_stories: [target.key] }
+      : null
+  if (!payload) return ''
+  return startTask(payload)
+}
+
+/** @returns {void} 安排已提交删除任务的下一次状态检查。 */
+function scheduleDeleteTaskPoll() {
+  if (!state.deleteTaskIds.size || state.deleteTaskPollTimer !== null) return
+  state.deleteTaskPollTimer = window.setTimeout(() => {
+    state.deleteTaskPollTimer = null
+    void pollDeleteTasks()
+  }, 2000)
+}
+
+/** @param {string} taskId - 已提交任务 id。 @returns {void} 开始跟踪任务完成状态。 */
+function trackDeleteTask(taskId) {
+  if (!taskId) return
+  state.deleteTaskIds.add(String(taskId))
+  scheduleDeleteTaskPoll()
+}
+
+/** @returns {void} 打开共享任务面板;展示异常不改变已提交任务的状态。 */
+function openDeleteTasks() {
+  try {
+    state.updateDock?.openTasks?.()
+  } catch (error) {
+    console.error('Aoharu 任务面板打开失败:', error)
+  }
+}
+
+/** @returns {Promise<void>} 删除任务完成后沿用 boot() 重读当前目录。 */
+async function pollDeleteTasks() {
+  if (!state.isLocal || state.deleteTaskPollBusy || !state.deleteTaskIds.size) return
+  state.deleteTaskPollBusy = true
+  let refresh = false
+  try {
+    const tasks = await listTasks()
+    const byId = new Map(tasks
+      .filter((task) => task && task.id !== undefined && task.id !== null)
+      .map((task) => [String(task.id), task]))
+    for (const id of state.deleteTaskIds) {
+      const task = byId.get(id)
+      if (!task) continue
+      if (task.state === 'done') refresh = true
+      if (['done', 'failed', 'cancelled', 'canceled'].includes(task.state)) state.deleteTaskIds.delete(id)
+    }
+  } catch (error) {
+    console.error('Aoharu 删除任务状态读取失败:', error)
+  } finally {
+    state.deleteTaskPollBusy = false
+    scheduleDeleteTaskPoll()
+  }
+  if (refresh) await boot(Promise.resolve(state.isLocal), { openQueryActions: false })
+}
+
+/** @returns {void} 关闭确认并复原触发器焦点。 */
+function cancelDeleteConfirm() {
+  if (state.deleteConfirm.busy || !dom.deleteDialog.open) return
+  dom.deleteDialog.close()
+}
+
+/** @returns {void} 关闭确认并同步处理焦点,避免稍后的 close 事件抢走任务面板焦点。 */
+function closeDeleteDialog() {
+  dom.deleteDialog.close()
+  handleDeleteDialogClose()
+}
+
+/** @returns {Promise<boolean>} 提交当前删除确认。 */
+async function confirmDelete() {
+  const target = state.deleteConfirm.target
+  if (!state.isLocal || !target || state.deleteConfirm.busy) return false
+  state.deleteConfirm.busy = true
+  dom.deleteSubmit.disabled = true
+  dom.deleteSubmit.textContent = '正在提交…'
+  dom.deleteCancel.disabled = true
+  dom.deleteError.hidden = true
+  dom.deleteError.textContent = ''
+  try {
+    const taskId = await submitDeleteRequest(target)
+    if (!taskId) throw new Error('没有可提交的删除范围。')
+    trackDeleteTask(taskId)
+    setNote('已提交删除' + (target.kind === 'character' ? '角色「' + target.name + '」' : '场景「' + target.name + '」') + '资源。')
+    closeDeleteDialog()
+    openDeleteTasks()
+    return true
+  } catch (error) {
+    const message = typeof error?.message === 'string' && error.message
+      ? error.message : '提交失败，请稍后再试。'
+    if (/HTTP 409\b[\s\S]*已有任务/u.test(message)) {
+      setNote('相同范围的删除任务已在任务队列中，可在任务面板查看。')
+      closeDeleteDialog()
+      openDeleteTasks()
+      return true
+    }
+    dom.deleteError.textContent = message
+    dom.deleteError.hidden = false
+    return false
+  } finally {
+    state.deleteConfirm.busy = false
+    if (dom.deleteDialog.open) {
+      dom.deleteSubmit.disabled = false
+      dom.deleteSubmit.textContent = '确认删除'
+      dom.deleteCancel.disabled = false
+    }
+  }
+}
+
+/** @param {Event} event - 场景卡片行的委托点击事件。 @returns {boolean} 是否命中删除按钮。 */
+function handleSceneDeleteClick(event) {
+  const button = event.target.closest('[data-aoharu-delete-scene]')
+  if (!button) return false
+  event.preventDefault()
+  event.stopPropagation()
+  if (!state.isLocal || !button.dataset.sceneId) return true
+  openDeleteConfirm({ kind: 'scene', key: button.dataset.sceneId, name: button.dataset.sceneTitle }, button)
+  return true
+}
+
+/** @param {Event} event - 原生对话框的关闭事件。 @returns {void} 清理目标并恢复焦点。 */
+function handleDeleteDialogClose() {
+  const { trigger } = state.deleteConfirm
+  trigger?.setAttribute('aria-expanded', 'false')
+  state.deleteConfirm.target = null
+  state.deleteConfirm.trigger = null
+  dom.deleteError.hidden = true
+  dom.deleteError.textContent = ''
+  trigger?.focus()
+}
+
+/** @param {Event} event - 原生对话框的 Escape 请求。 @returns {void} 提交中阻止关闭。 */
+function handleDeleteDialogCancel(event) {
+  if (state.deleteConfirm.busy) event.preventDefault()
+}
+
+/** @param {MouseEvent} event - 原生对话框点击。 @returns {void} 点击遮罩时关闭。 */
+function handleDeleteDialogClick(event) {
+  if (event.target !== dom.deleteDialog) return
+  const rect = dom.deleteDialog.getBoundingClientRect()
+  const inside = event.clientX >= rect.left && event.clientX <= rect.right
+    && event.clientY >= rect.top && event.clientY <= rect.bottom
+  if (!inside) cancelDeleteConfirm()
 }
 
 /** @returns {void} 更新卡片选中态。 */
@@ -1542,7 +1777,7 @@ function selectScene(sceneId, { autoplay = false } = {}) {
 function applyRoute() {
   if (!state.catalog) return
   const route = parseHash()
-  if (route.scene) {
+  if (route.scene && state.catalog.scenes.some((scene) => scene.id === route.scene)) {
     selectScene(route.scene, { autoplay: false })
     return
   }
@@ -1711,7 +1946,7 @@ function openImportFromQuery() {
 /* ---------------- 启动 ---------------- */
 
 /** 读取资源库并渲染，再按会话权限处理管理入口。 */
-async function boot(sessionReady) {
+async function boot(sessionReady, { openQueryActions = true } = {}) {
   try {
     const config = await loadConfig()
     state.libraryRoot = config.libraryRoot
@@ -1721,7 +1956,7 @@ async function boot(sessionReady) {
     const active = findAoharuGeneration(manifest)
     if (!active) {
       showEmpty('本机库还没有 Aoharu 代际。先把场景片段构建成代际,再回到这一页。')
-      if (await sessionReady) openImportFromQuery()
+      if (openQueryActions && await sessionReady) openImportFromQuery()
       return
     }
     state.generation = active.generation
@@ -1734,6 +1969,7 @@ async function boot(sessionReady) {
     })
     state.assetBase = gameAssetBase(state.libraryRoot)
     state.groups = groupScenes(state.catalog)
+    syncDeleteAvailability()
     fillTotals()
     renderCards()
     renderPhotos()
@@ -1745,7 +1981,7 @@ async function boot(sessionReady) {
         showEmpty('本角色本代际还没有场景')
       }
     }
-    if (await sessionReady) {
+    if (openQueryActions && await sessionReady) {
       if (new URLSearchParams(window.location.search).get('batch') === '1') openBatch()
       openImportFromQuery()
     }
@@ -1754,7 +1990,7 @@ async function boot(sessionReady) {
     showEmpty('读取本机库失败:' + (error instanceof Error ? error.message : String(error)), 'error')
     setNote('场景档案没有载入。检查资源库是否包含 Aoharu 代际,或查看控制台。', 'error')
     // 导入不要求本机已有代际:目录坏了仍按 `?import=1` 打开导入。
-    if (await sessionReady) openImportFromQuery()
+    if (openQueryActions && await sessionReady) openImportFromQuery()
   }
 }
 
@@ -1797,6 +2033,17 @@ function bindEvents() {
     setStageMode(nextMode, { manual: true, scroll: true })
   })
   dom.playMode.addEventListener('change', changePlayMode)
+
+  dom.deleteCharacter.addEventListener('click', () => {
+    const character = state.groups[state.groupIndex]?.character
+    if (character) openDeleteConfirm({ kind: 'character', key: character.key, name: character.name }, dom.deleteCharacter)
+  })
+  dom.sceneList.addEventListener('click', handleSceneDeleteClick)
+  dom.deleteCancel.addEventListener('click', cancelDeleteConfirm)
+  dom.deleteSubmit.addEventListener('click', () => { void confirmDelete() })
+  dom.deleteDialog.addEventListener('close', handleDeleteDialogClose)
+  dom.deleteDialog.addEventListener('cancel', handleDeleteDialogCancel)
+  dom.deleteDialog.addEventListener('click', handleDeleteDialogClick)
 
   dom.cardMore.addEventListener('click', () => {
     state.cardFoldTouched = true
@@ -1851,6 +2098,7 @@ function init() {
   const sessionReady = readSessionLocal().then((local) => {
     state.isLocal = local
     document.documentElement.dataset.remote = local ? '0' : '1'
+    syncDeleteAvailability()
     if (local) {
       state.updateDock = mountGameUpdateDock({
         game: GAME,

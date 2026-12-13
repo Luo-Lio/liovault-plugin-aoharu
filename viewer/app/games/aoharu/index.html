@@ -120,6 +120,7 @@
       <header class="aoharu-archive-head">
         <h2 class="aoharu-group-name" id="ahGroupName">场景</h2>
         <p class="aoharu-group-meta" id="ahGroupMeta"></p>
+        <button class="aoharu-delete-character" id="ahDeleteCharacter" type="button" aria-haspopup="dialog" aria-controls="ahDeleteDialog" aria-expanded="false" hidden>删除该角色资源</button>
       </header>
       <ol class="aoharu-scenes" id="ahSceneList"></ol>
     </section>
@@ -152,6 +153,18 @@
 </main>
 
 <audio class="aoharu-audio" id="ahVoice" preload="none"></audio>
+
+<dialog class="aoharu-delete-dialog" id="ahDeleteDialog" aria-modal="true" aria-labelledby="ahDeleteTitle" aria-describedby="ahDeleteCopy">
+  <div class="aoharu-delete-content">
+    <h2 class="aoharu-delete-title" id="ahDeleteTitle">删除资源</h2>
+    <p class="aoharu-delete-copy" id="ahDeleteCopy"></p>
+    <p class="aoharu-delete-error" id="ahDeleteError" role="alert" hidden></p>
+    <div class="aoharu-delete-actions">
+      <button class="aoharu-delete-cancel" id="ahDeleteCancel" type="button">取消</button>
+      <button class="aoharu-delete-submit" id="ahDeleteSubmit" type="button">确认删除</button>
+    </div>
+  </div>
+</dialog>
 
 <dialog class="aoharu-viewer" id="ahCardDialog" aria-labelledby="ahCardCaption">
   <div class="aoharu-viewer-bar">
