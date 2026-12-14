@@ -348,8 +348,8 @@ def test_plan_delete_includes_scene_keys_that_only_exist_in_the_overlay(tmp_path
     assert _thumb_key("1001100173") in plan["keys"]
 
 
-def test_filter_delete_artifacts_drops_rows_and_recomputes_totals(tmp_path):
-    """删整角后目录行、角色表与统计块按存活内容重算,身份字段不变。"""
+def test_filter_delete_artifacts_keeps_rows_and_recomputes_totals(tmp_path):
+    """删整角后目录行保留、角色仍可见可重新下载,统计块按目录重算。"""
     index = _generation(tmp_path)
     catalog = _catalog_with_unattributed_photo(index, tmp_path)
     plan = aoharu.MODULE.plan_delete(["yui"], [], index, catalog, None)
@@ -364,33 +364,30 @@ def test_filter_delete_artifacts_drops_rows_and_recomputes_totals(tmp_path):
     filtered = json.loads(filtered_payloads["catalog.json"].decode("utf-8"))
     for field in ("schema", "game", "generation", "source", "source_mode", "order"):
         assert filtered[field] == catalog[field]
-    assert [row["id"] for row in filtered["scenes"]] == [RIO_SCENE]
-    assert filtered["scenes"][0]["archive_index"] == 1
-    assert filtered["scenes"][0]["archive_total"] == 1
-    assert [row["id"] for row in filtered["cards"]] == ["100210020"]
-    # 无角色归属的 1001100102 随卡片一起消失。
-    assert [row["id"] for row in filtered["photos"]] == ["1002100201"]
-    assert filtered["characters"] == [
-        {"key": "rio", "name": "秋倉 リオ", "order": 1, "scene_count": 1},
+    # 行全部保留：删除只清资源，页面仍列出角色与可下载入口。
+    assert [row["id"] for row in filtered["scenes"]] == [
+        row["id"] for row in catalog["scenes"]
     ]
-    assert filtered["totals"] == {
-        "characters": 1,
-        "scenes": 1,
-        "segments": 3,
-        "voices": 0,
-        "voices_resolved": 0,
-        "scenes_missing_segments": 0,
-        "scenes_missing_thumb": 0,
-        "scenes_missing_icon": 0,
-        "cards": 1,
-        "cards_missing_thumb": 0,
-        "photos": 1,
-        "photos_missing_thumb": 0,
-    }
+    assert [row["id"] for row in filtered["cards"]] == [
+        row["id"] for row in catalog["cards"]
+    ]
+    assert [row["id"] for row in filtered["photos"]] == [
+        row["id"] for row in catalog["photos"]
+    ]
+    characters = {row["key"]: row for row in filtered["characters"]}
+    assert characters["yui"]["scene_count"] == len(YUI_SCENES)
+    assert characters["rio"]["scene_count"] == 1
+    assert [row["order"] for row in filtered["characters"]] == [1, 2]
+    from games.aoharu.import_package import _totals as catalog_totals
+
+    assert filtered["totals"] == catalog_totals(
+        filtered["characters"], filtered["scenes"],
+        filtered["cards"], filtered["photos"],
+    )
 
 
-def test_filter_delete_artifacts_reranks_archive_and_voice_totals(tmp_path):
-    """删单集后按角色重排档案序号,并用存活场景重算语音统计。"""
+def test_filter_delete_artifacts_keeps_scene_rows_and_reranks_archive(tmp_path):
+    """删单集后只重排档案序号与统计,场景行保留可重新下载。"""
     index = _generation(tmp_path)
     catalog = _catalog(index, tmp_path)
     plan = aoharu.MODULE.plan_delete([], ["1001100171"], index, catalog, None)
@@ -402,19 +399,17 @@ def test_filter_delete_artifacts_reranks_archive_and_voice_totals(tmp_path):
         aoharu.MODULE.filter_delete_artifacts(payloads, plan)["catalog.json"]
     )
 
-    assert [row["id"] for row in filtered["scenes"]] == [
-        "1001100172", RIO_SCENE,
-    ]
-    yui_scene = next(row for row in filtered["scenes"] if row["id"] == "1001100172")
-    assert (yui_scene["archive_index"], yui_scene["archive_total"]) == (1, 1)
+    assert [row["id"] for row in filtered["scenes"]] == [*YUI_SCENES, RIO_SCENE]
+    yui = [row for row in filtered["scenes"] if row["character"] == "yui"]
+    assert [(row["archive_index"], row["archive_total"]) for row in yui] == [(1, 2), (2, 2)]
+    rio = next(row for row in filtered["scenes"] if row["id"] == RIO_SCENE)
+    assert (rio["archive_index"], rio["archive_total"]) == (1, 1)
     characters = {row["key"]: row for row in filtered["characters"]}
-    assert characters["yui"]["scene_count"] == 1
+    assert characters["yui"]["scene_count"] == len(YUI_SCENES)
     assert [row["order"] for row in filtered["characters"]] == [1, 2]
     totals = filtered["totals"]
-    assert totals["scenes"] == 2
-    assert totals["segments"] == 6
-    assert totals["voices"] == 2
-    assert totals["voices_resolved"] == 2
+    assert totals["scenes"] == 3
+    assert totals["segments"] == 9
 
 
 def test_filter_delete_overlay_drops_planned_keys(tmp_path):

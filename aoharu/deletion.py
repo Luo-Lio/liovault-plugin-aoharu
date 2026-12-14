@@ -3,8 +3,9 @@
 
 主程序在 ``collector.pipeline.delete`` 里先用 ``validate_delete_selection`` 校验
 请求形状，再用 ``plan_delete`` 把角色与场景选择展开成索引 key、派生目录过滤
-条件，发布前用 ``filter_delete_artifacts`` 与 ``filter_delete_overlay`` 清掉
-重建后仍然残留的目录行与增量条目。
+条件，发布前用 ``filter_delete_artifacts`` 重算目录统计、用
+``filter_delete_overlay`` 清掉增量条目。目录行保留，角色删除后仍显示名字、
+头像与下载入口，可以重新下载。
 
 删除语义按选择收窄：角色选择覆盖该角色的全部场景、卡片与スチル；场景选择只删
 该场景的片段、封面、图标，以及只被它引用的固定语音。文本条目
@@ -375,12 +376,12 @@ def _plan_field(plan: Any, name: str) -> set[str]:
 
 
 def filter_delete_artifacts(payloads: Any, plan: Any) -> dict[str, bytes]:
-    """按删除计划摘掉 ``catalog.json`` 里的行并重算统计。
+    """保留 ``catalog.json`` 的角色与场景行，只重排档案序号与统计。
 
+    删除只清资源；目录行留下，角色仍显示名字、头像与下载入口，可以重新下载。
     只处理 ``catalog.json``；身份字段（``schema``、``game``、``generation``、
     ``source``、``source_mode``）与其余字段原样保留，避免与重建后的代际身份
-    脱节。角色顺序与档案序号按仍在目录里的行重排，统计块沿用导入重建的同一
-    口径。
+    脱节。角色顺序与档案序号按目录行重排，统计块沿用导入重建的同一口径。
 
     Args:
         payloads: 重建派生目录得到的 ``{相对路径: bytes}`` 映射。
@@ -407,24 +408,13 @@ def filter_delete_artifacts(payloads: Any, plan: Any) -> dict[str, bytes]:
     if not isinstance(document, dict):
         raise ValueError("Aoharu 删除后的 catalog.json 必须是对象")
 
-    story_keys = _plan_field(plan, "story_keys")
-    character_ids = _plan_field(plan, "character_ids")
-    art_ids = _plan_field(plan, "art_ids")
+    # 计划字段仍要校验形状；目录行保留，过滤只用于 overlay。
+    for name in ("story_keys", "character_ids", "art_ids"):
+        _plan_field(plan, name)
 
-    scenes = [
-        row for row in _rows(document.get("scenes"))
-        if _identifier(row.get("id")) not in story_keys
-    ]
-    cards = [
-        row for row in _rows(document.get("cards"))
-        if _identifier(row.get("id")) not in art_ids
-        and _identifier(row.get("character")) not in character_ids
-    ]
-    photos = [
-        row for row in _rows(document.get("photos"))
-        if _identifier(row.get("character")) not in character_ids
-        and _photo_card(row) not in art_ids
-    ]
+    scenes = list(_rows(document.get("scenes")))
+    cards = list(_rows(document.get("cards")))
+    photos = list(_rows(document.get("photos")))
 
     per_character: dict[str, list[dict[str, Any]]] = {}
     for scene in scenes:
@@ -434,18 +424,10 @@ def filter_delete_artifacts(payloads: Any, plan: Any) -> dict[str, bytes]:
             scene["archive_index"] = position
             scene["archive_total"] = len(owned)
 
-    owners = set(per_character)
-    owners.update(
-        _identifier(row.get("character")) for row in cards if row.get("character")
-    )
-    owners.update(
-        _identifier(row.get("character")) for row in photos if row.get("character")
-    )
-    owners.discard("")
     kept_characters: list[dict[str, Any]] = []
     for row in _rows(document.get("characters")):
         key = _identifier(row.get("key"))
-        if not key or key not in owners:
+        if not key:
             continue
         updated = dict(row)
         updated["scene_count"] = len(per_character.get(key, []))
