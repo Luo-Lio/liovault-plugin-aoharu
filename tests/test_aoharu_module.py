@@ -380,6 +380,30 @@ def test_build_derived_emits_identity_and_the_scene_archive(tmp_path):
     assert payloads["catalog.json"].endswith(b"}\n")
 
 
+def test_build_derived_tracks_fourth_segment_and_dynamic_gaps(tmp_path):
+    """四段场景保留第 4 段;缺口序号按实际最大片段顺延,不只检查 1..3。"""
+    index = _generation(tmp_path)
+    index.entries.append(_entry(
+        AA + "Adult/SceneAnimationBytes/10011001714.bytes",
+        "anim", "10011001714", "video", "assets/anim/10011001714.mp4",
+        ["scene", "archive-order"],
+    ))
+    index.entries.append(_entry(
+        AA + "Adult/SceneAnimationBytes/10011001726.bytes",
+        "anim", "10011001726", "video", "assets/anim/10011001726.mp4",
+        ["scene", "archive-order"],
+    ))
+
+    doc = json.loads(aoharu.MODULE.build_derived(index, tmp_path)["catalog.json"])
+
+    four = next(row for row in doc["scenes"] if row["id"] == "1001100171")
+    assert [segment["n"] for segment in four["segments"]] == [1, 2, 3, 4]
+    assert four["missing_segments"] == []
+    gap = next(row for row in doc["scenes"] if row["id"] == "1001100172")
+    assert [segment["n"] for segment in gap["segments"]] == [1, 2, 6]
+    assert gap["missing_segments"] == [3, 4, 5]
+
+
 def test_build_derived_uses_fixed_talk_names_for_new_characters(tmp_path):
     """代码映射落后时,本代 fixed_talk.csv 的角色名进入派生目录。"""
     episode = _episode_csv([

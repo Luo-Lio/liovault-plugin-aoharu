@@ -25,8 +25,8 @@ export const ORDER = 'archive'
 const SCHEMA = 1
 /** 派生数据允许的来源模式:本机快照与官方 CDN。 */
 const SOURCE_MODES = Object.freeze(['offline_snapshot', 'official_cdn'])
-/** 一个场景最多三段;缺段要在目录里显式列出。 */
-const MAX_SEGMENT = 3
+/** 片段序号上限:官方常见三段,新场景已出现第四段,留出余量防止坏数据无限扩张。 */
+const MAX_SEGMENT = 16
 /** 语音库的两种来源。 */
 const VOICE_FAMILIES = Object.freeze(['adult', 'normal'])
 
@@ -155,7 +155,7 @@ function voiceOf(value, label) {
 /**
  * @param {unknown} value - 待校验值。
  * @param {string} label - 字段名。
- * @returns {Array} 片段列表(升序、序号唯一、1..3);尚未取回时可以为空。
+ * @returns {Array} 片段列表(升序、序号唯一、1..MAX_SEGMENT);尚未取回时可以为空。
  */
 function segmentsOf(value, label) {
   const seen = new Set()

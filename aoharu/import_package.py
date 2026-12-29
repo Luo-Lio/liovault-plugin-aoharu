@@ -21,7 +21,7 @@ from tools.import_common import PackageError, PackageReader, merge_catalog_rows
 
 GAME = "aoharu"
 CATEGORIES = ("story", "card", "photo")
-#: 每段场景最多三个片段；与 ``games/aoharu/module.py`` 的口径一致。
+#: 每段场景至少三个片段；与 ``games/aoharu/module.py`` 的口径一致，超出时按最大序号顺延。
 SEGMENTS_PER_SCENE = 3
 #: 任何导入都要保留的文本段标签。
 TEXT_TAGS = ("text-master", "text-gametext")
@@ -304,10 +304,14 @@ def _clean_scene(
             "file": file if isinstance(file, str) and file in paths else None,
         }
 
+    numbers = [
+        item["n"] for item in segments if isinstance(item.get("n"), int)
+    ]
+    highest = max(SEGMENTS_PER_SCENE, max(numbers, default=0))
     cleaned = dict(scene)
     cleaned["segments"] = segments
     cleaned["missing_segments"] = [
-        number for number in range(1, SEGMENTS_PER_SCENE + 1) if number not in present
+        number for number in range(1, highest + 1) if number not in present
     ]
     cleaned["thumb"] = keep(scene.get("thumb"))
     cleaned["icon"] = keep(scene.get("icon"))

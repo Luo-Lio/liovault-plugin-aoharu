@@ -5,7 +5,7 @@
  * `/lib/derived/aoharu/<代际>/catalog.json`;页面不访问远端,不猜测缺失片段,
  * 也不把缺文件的语音做成可点按钮。
  *
- * 播放口径:一个场景就是 1 → 2 → 3 三段,按序号连播;缺段在胶带上直接标出,
+ * 播放口径:一个场景按片段序号连播,常见三段,新场景可能更多;缺段在胶带上直接标出,
  * 不跳段冒充完整。场景播完后按播放模式决定下一步:单场景停住、连播走档案顺序、
  * 循环在最后一个场景之后回到第一个可播放场景。
  *
@@ -49,8 +49,22 @@ import {
   voiceButton,
 } from './aoharu-catalog.js'
 
+/** 常见场景的片段数;实际格数以场景自身片段与缺段的最大序号为准。 */
 const SEGMENT_COUNT = 3
 const numberFormat = new Intl.NumberFormat('zh-CN')
+
+/**
+ * 场景在胶带与卡片上需要展示的片段格数。
+ * @param {object} scene - 已校验场景。
+ * @returns {number} 至少 SEGMENT_COUNT,并覆盖已下载或标缺的最大片段序号。
+ */
+function segmentSlotCount(scene) {
+  let total = SEGMENT_COUNT
+  for (const segment of scene.segments ?? []) total = Math.max(total, segment.n)
+  for (const n of scene.missing_segments ?? []) total = Math.max(total, n)
+  return total
+}
+
 /** 图集条数超过这个值才默认收起;少于此值时整块铺开,不留一个没用的按钮。 */
 const FOLD_THRESHOLD = 36
 /** 预加载设置的存储键。 */
@@ -687,7 +701,7 @@ function renderArchive() {
   const group = state.groups[state.groupIndex]
   if (!group) return
   dom.groupName.textContent = group.character.name
-  dom.groupMeta.textContent = group.scenes.length + ' 段 · 每段 1–3 个片段 · 档案顺序(非解锁顺序)'
+  dom.groupMeta.textContent = group.scenes.length + ' 段 · 按片段序号播放 · 档案顺序(非解锁顺序)'
 
   dom.sceneList.textContent = ''
   state.cardById = new Map()
@@ -753,7 +767,8 @@ function createCard(scene) {
   marks.className = 'aoharu-card-marks'
   marks.setAttribute('aria-hidden', 'true')
   const present = new Set(scene.segments.map((segment) => segment.n))
-  for (let n = 1; n <= SEGMENT_COUNT; n += 1) {
+  const slotCount = segmentSlotCount(scene)
+  for (let n = 1; n <= slotCount; n += 1) {
     const mark = document.createElement('span')
     mark.className = 'aoharu-card-mark'
     mark.dataset.present = String(present.has(n))
@@ -1046,7 +1061,8 @@ function renderStage(scene) {
 function renderStrip(scene) {
   dom.strip.textContent = ''
   const present = new Map(scene.segments.map((segment) => [segment.n, segment]))
-  for (let n = 1; n <= SEGMENT_COUNT; n += 1) {
+  const slotCount = segmentSlotCount(scene)
+  for (let n = 1; n <= slotCount; n += 1) {
     const cell = document.createElement('button')
     cell.type = 'button'
     cell.className = 'aoharu-cell'
@@ -1118,9 +1134,10 @@ function renderFacts(scene) {
   dom.facts.textContent = ''
   const missing = missingLabel(scene)
   const playable = [scene.voice1, scene.voice2].filter((voice) => voice?.file).length
+  const slotCount = segmentSlotCount(scene)
   const rows = [
     ['档案', archiveLabel(scene)],
-    ['片段', scene.segments.length + ' / ' + SEGMENT_COUNT + ' 段' + (missing ? ' · ' + missing : '')],
+    ['片段', scene.segments.length + ' / ' + slotCount + ' 段' + (missing ? ' · ' + missing : '')],
     ['语音', playable + ' / 2 段可播'],
     ['封面', scene.thumb ? '有' : '无'],
   ]
@@ -1129,7 +1146,7 @@ function renderFacts(scene) {
     dt.textContent = label
     const dd = document.createElement('dd')
     dd.textContent = value
-    if (label === '片段' && (missing || scene.segments.length < SEGMENT_COUNT)) dd.dataset.tone = 'warn'
+    if (label === '片段' && (missing || scene.segments.length < slotCount)) dd.dataset.tone = 'warn'
     dom.facts.append(dt, dd)
   }
 }
@@ -1588,7 +1605,7 @@ function playSegment(index) {
   state.segmentIndex = index
   dom.video.src = segment.url
   dom.video.load()
-  dom.frameMark.textContent = '片段 ' + segment.n + ' / ' + SEGMENT_COUNT
+  dom.frameMark.textContent = '片段 ' + segment.n + ' / ' + currentSlotCount()
   updateStrip()
   startVideo()
   // 预取等 `playing` 事件:换源后立刻排程会与当前视频的首帧缓冲抢带宽。
@@ -1618,8 +1635,13 @@ function loadSegment(index) {
   state.segmentIndex = Math.min(index, state.segments.length - 1)
   dom.video.src = segment.url
   dom.video.load()
-  dom.frameMark.textContent = '片段 ' + segment.n + ' / ' + SEGMENT_COUNT
+  dom.frameMark.textContent = '片段 ' + segment.n + ' / ' + currentSlotCount()
   updateStrip()
+}
+
+/** @returns {number} 当前场景应显示的片段格数;无场景时退回常见段数。 */
+function currentSlotCount() {
+  return state.scene ? segmentSlotCount(state.scene) : SEGMENT_COUNT
 }
 
 /** @returns {void} 停止并卸载旧视频;用于空场景与无片段保护分支。 */
@@ -1628,7 +1650,7 @@ function clearVideoSource() {
   dom.video.removeAttribute('src')
   dom.video.load()
   state.segmentIndex = 0
-  dom.frameMark.textContent = '片段 0 / ' + SEGMENT_COUNT
+  dom.frameMark.textContent = '片段 0 / ' + currentSlotCount()
   updateStrip()
 }
 
@@ -2113,7 +2135,7 @@ function init() {
   void boot(sessionReady).then(() => {
     void showLaunchNoticeOnce('aoharu', {
       title: 'アオハル',
-      message: '本页只读取本机场景档案；每段场景按 1–3 段顺序播放，缺段会直接标出。卡片与剧照可点开看原图。',
+      message: '本页只读取本机场景档案；每段场景按片段序号顺序播放，缺段会直接标出。卡片与剧照可点开看原图。',
       tone: 'info',
       timeout: 10000,
     })

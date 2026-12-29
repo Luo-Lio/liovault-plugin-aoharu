@@ -1,8 +1,9 @@
 # -*- coding: utf-8 -*-
 """Aoharu 的 :class:`~core.module.GameModule` 实现。
 
-本期正式观看层包含「场景档案」、「卡片画廊」与「スチル」:每段场景由 1/2/3 三个
-MP4 片段、两个固定语音、一个缩略图与图标,以及 ``h_episode.csv`` 里的场景设定组成;
+本期正式观看层包含「场景档案」、「卡片画廊」与「スチル」:每段场景由按序号排列的
+若干 MP4 片段(常见三段,新场景可到四段)、两个固定语音、一个缩略图与图标,以及
+``h_episode.csv`` 里的场景设定组成;
 卡片与スチル各自是原图加缩略图。模块因此声明
 ``scene / scene-thumb / scene-icon / card / card-thumb / photo / photo-thumb /
 voice-adult / voice-normal / text-master / text-gametext`` 十一类资源。
@@ -43,7 +44,7 @@ CONTENT_CATALOG_URL = (
     "https://asset.ao-kano.com/addressable-assets/{appv}/ContentAssets/WebGL/"
     "catalog_{appv}.json"
 )
-#: 一段场景应有的片段数;用于在派生目录里报告缺段,而不是把缺件当成正常。
+#: 一段场景至少应有的片段数;用于在派生目录里报告缺段,实际段数超过它时按最大序号顺延。
 SEGMENTS_PER_SCENE = 3
 
 #: 代际索引里 ``h_episode.csv`` 的文件名。
@@ -827,6 +828,7 @@ class AoharuModule:
             meta = metadata.get(scene_id, {})
             character = meta.get("character") or parse_text.UNASSIGNED
             ordered = sorted(slot)
+            highest = max(SEGMENTS_PER_SCENE, ordered[-1] if ordered else 0)
             scenes.append({
                 "id": scene_id,
                 "character": character,
@@ -837,7 +839,7 @@ class AoharuModule:
                 "finish": meta.get("finish"),
                 "segments": [{"n": number, "file": slot[number]} for number in ordered],
                 "missing_segments": [
-                    number for number in range(1, SEGMENTS_PER_SCENE + 1)
+                    number for number in range(1, highest + 1)
                     if number not in slot
                 ],
                 "thumb": thumbs.get(scene_id),

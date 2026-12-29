@@ -240,6 +240,14 @@ test('合法目录通过校验并保留播放所需字段', () => {
   assert.deepEqual(catalog.totals, catalogDoc().totals)
 })
 
+test('四段场景按目录原样通过且不把第四段判成越界', () => {
+  const doc = catalogDoc()
+  doc.scenes[0].segments.push({ n: 4, file: 'assets/anim/aa/4.mp4' })
+  const parsed = parseCatalog(doc, expected())
+  assert.deepEqual(parsed.scenes[0].segments.map((segment) => segment.n), [1, 2, 3, 4])
+  assert.deepEqual(parsed.scenes[0].missing_segments, [])
+})
+
 test('身份不符的目录一律拒绝', () => {
   const cases = [
     [{ game: 'dotabyss' }, /不是 aoharu/u],
@@ -280,8 +288,8 @@ test('场景形状越界时失败关闭', () => {
   assert.throws(() => parseCatalog(overlap, expected()), /与已有片段冲突/u)
 
   const outOfRange = catalogDoc()
-  outOfRange.scenes[0].segments = [{ n: 4, file: 'assets/anim/aa/4.mp4' }]
-  assert.throws(() => parseCatalog(outOfRange, expected()), /超出 1\.\.3/u)
+  outOfRange.scenes[0].segments = [{ n: 17, file: 'assets/anim/aa/17.mp4' }]
+  assert.throws(() => parseCatalog(outOfRange, expected()), /超出 1\.\.16/u)
 
   const duplicateSegment = catalogDoc()
   duplicateSegment.scenes[0].segments = [
@@ -1205,10 +1213,12 @@ test('脚本:自动换场景走 selectScene 并带 autoplay,查看器用 showMod
   assert.doesNotMatch(JS, /fetch\(/u)
 })
 
-test('脚本:空视频场景清除旧源、显示 0 / 3 且不自动播放', () => {
+test('脚本:空视频场景清除旧源、显示 0 / 段数 且不自动播放', () => {
   assert.match(JS, /if \(!state\.segments\.length\) \{\s*clearVideoSource\(\)\s*return/u)
   assert.match(JS, /dom\.video\.pause\(\)\s*dom\.video\.removeAttribute\('src'\)\s*dom\.video\.load\(\)/u)
-  assert.match(JS, /片段 0 \/ '\s*\+ SEGMENT_COUNT/u)
+  assert.match(JS, /片段 0 \/ '\s*\+ currentSlotCount\(\)/u)
+  assert.match(JS, /function segmentSlotCount\(scene\)/u)
+  assert.match(JS, /for \(const n of scene\.missing_segments \?\? \[\]\)/u)
   assert.match(JS, /本代际尚未取回该场景的视频/u)
   assert.match(JS, /if \(state\.segments\.length\) \{\s*setNote\(''\)\s*if \(autoplay\) startVideo\(\)/u)
   assert.match(JS, /group\.scenes\.find\(Boolean\)/u)
